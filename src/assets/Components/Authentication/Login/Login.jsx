@@ -25,7 +25,7 @@ function Login() {
     const a = new GoogleAuthProvider();
     const [check, setcheck] = useState(false);
     const [loading, setLoading] = useState(false);
-    const { setCurrentUser } = useUser();
+    const { setCurrentUser } = useUser(); // I used it so that i can have it declared globally for other page use
 
     async function applyPersistence() {
         await setPersistence(
