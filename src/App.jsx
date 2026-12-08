@@ -30,6 +30,7 @@ import ResumeBuilder from './assets/Components/Dashboard/ResumeBuilder/ResumeBui
 import ConnectionsPage from './assets/Components/Dashboard/Connections/ConnectionsPage';
 import MessagesPage from './assets/Components/Dashboard/Messages/MessagesPage';
 import NotFound from './pages/NotFound';
+import BrowseOpenProjects from './pages/BrowseOpenProjects';
 
 import { UserProvider, useUser } from './context/UserContext';
 import { MessageProvider } from './context/MessageContext';
@@ -137,6 +138,18 @@ function AppRoutes() {
               <ProtectedRoute>
                 <DashboardLayout>
                   <BrowseStudents />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Browse Projects */}
+          <Route
+            path="/projects"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <BrowseOpenProjects />
                 </DashboardLayout>
               </ProtectedRoute>
             }

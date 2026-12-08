@@ -59,6 +59,7 @@ function PostCard({
     hasUpvoted,
     onToggleUpvote,
     onDelete,
+    onUpdate,
 }) {
     const { t } = useTranslation();
     const isOwner = Boolean(
@@ -67,6 +68,11 @@ function PostCard({
     );
 
     const [menuOpen, setMenuOpen] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [draftTitle, setDraftTitle] = useState(post.title || "");
+    const [draftDescription, setDraftDescription] = useState(post.description || "");
+    const [savingEdit, setSavingEdit] = useState(false);
+    const [editError, setEditError] = useState("");
     const [saved, setSaved] = useState(() => {
         try {
             const stored = localStorage.getItem("talentforge_saved_posts");
@@ -99,6 +105,22 @@ function PostCard({
         e.stopPropagation();
         setMenuOpen(false);
         onDelete(post.id);
+    };
+
+    const handleEditSave = async (event) => {
+        event.preventDefault();
+        if (!onUpdate || savingEdit) return;
+
+        setSavingEdit(true);
+        setEditError("");
+        try {
+            await onUpdate(post.id, { title: draftTitle, description: draftDescription });
+            setEditing(false);
+        } catch (error) {
+            setEditError(error.message || "Could not update this post.");
+        } finally {
+            setSavingEdit(false);
+        }
     };
 
     const handleUpvoteClick = (e) => {
@@ -157,14 +179,31 @@ function PostCard({
                     {menuOpen && (
                         <div className="post-menu-dropdown">
                             {isOwner ? (
-                                <button
-                                    type="button"
-                                    className="post-menu-item post-menu-delete"
-                                    onClick={handleDeleteClick}
-                                >
-                                    <i className="bi bi-trash3"></i>
-                                    <span>{t("dashboard.feed.delete", "Delete Post")}</span>
-                                </button>
+                                <>
+                                    {onUpdate && (
+                                        <button
+                                            type="button"
+                                            className="post-menu-item"
+                                            onClick={() => {
+                                                setDraftTitle(post.title || "");
+                                                setDraftDescription(post.description || "");
+                                                setEditing(true);
+                                                setMenuOpen(false);
+                                            }}
+                                        >
+                                            <i className="bi bi-pencil"></i>
+                                            <span>Edit Post</span>
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="post-menu-item post-menu-delete"
+                                        onClick={handleDeleteClick}
+                                    >
+                                        <i className="bi bi-trash3"></i>
+                                        <span>{t("dashboard.feed.delete", "Delete Post")}</span>
+                                    </button>
+                                </>
                             ) : (
                                 <p className="post-menu-message">You are not the owner of this post.<br />You can't delete it.</p>
                             )}
@@ -190,13 +229,28 @@ function PostCard({
                 </span>
             </div>
 
-            <h3 className="post-title">
-                {post.title}
-            </h3>
-
-            <p className="post-description">
-                {post.description}
-            </p>
+            {editing ? (
+                <form className="post-edit-form" onSubmit={handleEditSave}>
+                    <label>
+                        Title
+                        <input value={draftTitle} onChange={(event) => setDraftTitle(event.target.value)} required maxLength={120} />
+                    </label>
+                    <label>
+                        Description
+                        <textarea value={draftDescription} onChange={(event) => setDraftDescription(event.target.value)} required rows={4} maxLength={2000} />
+                    </label>
+                    {editError && <p className="post-edit-error" role="alert">{editError}</p>}
+                    <div className="post-edit-actions">
+                        <button type="button" onClick={() => setEditing(false)} disabled={savingEdit}>Cancel</button>
+                        <button type="submit" disabled={savingEdit}>{savingEdit ? "Saving…" : "Save changes"}</button>
+                    </div>
+                </form>
+            ) : (
+                <>
+                    <h3 className="post-title">{post.title}</h3>
+                    <p className="post-description">{post.description}</p>
+                </>
+            )}
 
             {post.skillsNeeded && (
                 <div className="post-detail">

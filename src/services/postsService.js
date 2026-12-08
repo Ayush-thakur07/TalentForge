@@ -4,6 +4,7 @@ import {
   addDoc,
   doc,
   deleteDoc,
+  updateDoc,
   onSnapshot,
   query,
   orderBy,
@@ -81,6 +82,36 @@ export async function removePost(postId) {
   requireChitkaraUser();
 
   await deleteDoc(doc(db, "posts", postId));
+}
+
+export async function updatePost(postId, updates) {
+  const user = requireChitkaraUser();
+  const postRef = doc(db, "posts", postId);
+  const postSnapshot = await getDoc(postRef);
+
+  if (!postSnapshot.exists()) {
+    throw new Error("This post no longer exists.");
+  }
+
+  const author = postSnapshot.data().author;
+  if (author?.uid !== user.uid && author?.id !== user.uid) {
+    throw new Error("You can only edit your own posts.");
+  }
+
+  const title = typeof updates.title === "string" ? updates.title.trim() : "";
+  const description = typeof updates.description === "string" ? updates.description.trim() : "";
+
+  if (!title || !description) {
+    throw new Error("A title and description are required.");
+  }
+
+  await updateDoc(postRef, {
+    title,
+    description,
+    updatedAt: serverTimestamp(),
+  });
+
+  return { title, description };
 }
 
 export async function togglePostVote(postId) {

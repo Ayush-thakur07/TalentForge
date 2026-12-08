@@ -2,8 +2,9 @@ import { useDispatch, useSelector } from "react-redux";
 
 import {
   removePost as removePostFromStore,
+  updatePost as updatePostInStore,
 } from "../../../features/posts/postsSlice";
-import { removePost } from "../../../services/postsService";
+import { removePost, updatePost as updatePostInDatabase } from "../../../services/postsService";
 import { studentData } from "./BrowseStudents/studentData";
 import { getRecommendedStudents, getTrendingSkills } from "./recommendationUtils";
 import PostCard from "./PostCard";
@@ -76,6 +77,16 @@ const posts = useSelector((state) => state.posts.items);
 
     const handleDeleteRequest = (postId) => {
         setPostToDelete(postId);
+    };
+
+    const handleUpdatePost = async (postId, updates) => {
+        try {
+            const savedUpdates = await updatePostInDatabase(postId, updates);
+            dispatch(updatePostInStore({ id: postId, updates: savedUpdates }));
+        } catch (error) {
+            console.error("Failed to update post:", error);
+            throw error;
+        }
     };
 
     
@@ -163,6 +174,7 @@ const confirmDelete = async () => {
                     hasUpvoted={likedPosts.has(post.id)}
                     onToggleUpvote={() => handleToggleUpvote(post.id)}
                     onDelete={handleDeleteRequest}
+                    onUpdate={handleUpdatePost}
                 />
             ))
 

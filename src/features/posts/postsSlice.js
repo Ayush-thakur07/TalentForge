@@ -34,6 +34,13 @@ const postsSlice = createSlice({
       );
     },
 
+    updatePost(state, action) {
+      const post = state.items.find((item) => item.id === action.payload.id);
+      if (post) {
+        Object.assign(post, action.payload.updates);
+      }
+    },
+
     setPostsLoading(state) {
       state.status = "loading";
       state.error = null;
@@ -50,6 +57,7 @@ export const {
   setPosts,
   addPost,
   removePost,
+  updatePost,
   setPostsLoading,
   setPostsError,
 } = postsSlice.actions;

@@ -65,6 +65,7 @@ function getAvailabilityScore(studentA, studentB) {
         return 0;
     }
 
+    
     const positive = new Set(["open", "open_to_collaborate"]);
 
     const aPositive = positive.has(String(availabilityA).toLowerCase());

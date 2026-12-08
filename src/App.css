@@ -19,6 +19,7 @@
     --toggle-track: #dfe3ea;
     --toggle-thumb: #ffffff;
     --toggle-thumb-icon: #f59e0b;
+    --dashboard-header-height: 72px;
 }
 
 html[data-theme="dark"] {
@@ -48,6 +49,13 @@ body {
     background: var(--app-bg);
     color: var(--text-primary);
     transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html,
+body,
+#root {
+    max-width: 100%;
+    overflow-x: hidden;
 }
 
 .search_icons {
@@ -1209,6 +1217,121 @@ html[data-theme="dark"] .theme-toggle:active .theme-toggle-thumb {
 }
 .Headeractions > button {
     flex-shrink: 0;
+}
+
+@media (max-width: 1023px) {
+    :root {
+        --dashboard-header-height: 114px;
+    }
+
+    .main-header {
+        min-height: 114px;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        padding: 10px 18px;
+    }
+
+    .branch {
+        order: 0;
+    }
+
+    .Headeractions {
+        order: 1;
+        margin-left: auto;
+    }
+
+    .main-header > .global-search-form {
+        order: 2;
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+    }
+
+    .main-header > .global-search-form .search_icons {
+        width: 100%;
+        max-width: none;
+        flex: none;
+    }
+
+    .dashboard_body {
+        gap: 0;
+        padding-right: 0;
+    }
+}
+
+@media (max-width: 639px) {
+    :root {
+        --dashboard-header-height: 64px;
+    }
+
+    .main-header {
+        min-height: 64px;
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 8px 12px;
+    }
+
+    .main-header > .global-search-form {
+        display: none;
+    }
+
+    .branch {
+        gap: 6px;
+    }
+
+    .branch img {
+        width: 30px;
+        height: 30px;
+    }
+
+    .branch button:not(.menu_toggle_icon) {
+        font-size: 17px;
+    }
+
+    .branch .menu_toggle_icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .Headeractions {
+        gap: 5px;
+        margin-left: auto;
+    }
+
+    .Headeractions > :first-child,
+    .Headeractions > .theme-toggle,
+    .Headeractions > button:nth-of-type(2) {
+        display: none;
+    }
+
+    .Headeractions > button,
+    .Headeractions .notification-wrapper > button,
+    .Headeractions .profile-trigger {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        padding: 0;
+    }
+
+    .Headeractions .user_name,
+    .Headeractions .header-pro-watermark,
+    .Headeractions .profile-trigger > .bi-chevron-compact-down {
+        display: none;
+    }
+
+    .dashboard_body {
+        padding: 0 0 20px;
+    }
+}
+
+@media (min-width: 640px) and (max-width: 900px) {
+    .Headeractions > :first-child,
+    .Headeractions .user_name,
+    .Headeractions .header-pro-watermark,
+    .Headeractions .profile-trigger > .bi-chevron-compact-down {
+        display: none;
+    }
 }
 
 /* PRO WATERMARK & BADGE STYLES */

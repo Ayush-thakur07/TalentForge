@@ -2,12 +2,12 @@ import SidebarNavigation from "./SidebarNavigation";
 import UpgradeCard from "./UpgradeCard";
 import "./Sidebar.css";
 
-function Sidebar({ sidebarOpen })
+function Sidebar({ sidebarOpen, onNavigate })
 {
     return(
         <aside className={`sidebar ${sidebarOpen ? "open" : "closed"}`}>
 
-            <SidebarNavigation />
+            <SidebarNavigation onNavigate={onNavigate} />
 
             <UpgradeCard />
 

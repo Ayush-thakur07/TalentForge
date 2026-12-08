@@ -10,8 +10,6 @@
     "saved": "सहेजे गए",
     "notifications": "सूचनाएं",
     "profile": "प्रोफ़ाइल",
-    "analytics": "एनालिटिक्स",
-    "settings": "सेटिंग्स",
     "proMember": "प्रो सदस्य",
     "upgrade": "अपग्रेड करें",
     "upgradeToPro": "प्रो में अपग्रेड करें",
@@ -23,7 +21,6 @@
     "userMenu": {
       "viewProfile": "प्रोफ़ाइल देखें",
       "editProfile": "प्रोफ़ाइल संपादित करें",
-      "accountSettings": "खाता सेटिंग्स",
       "logout": "लॉगआउट",
       "signOutSubtext": "TalentForge से साइन आउट करें",
       "proMemberEmail": "👑 प्रो सदस्य • {{email}}"

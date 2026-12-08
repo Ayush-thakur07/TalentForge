@@ -4,7 +4,7 @@ import { useNotifications } from "../../../../context/NotificationContext";
 import { useTranslation } from "react-i18next";
 import { useMessages } from "../../../../context/MessageContext";
 
-function SidebarNavigation() {
+function SidebarNavigation({ onNavigate }) {
     const { t } = useTranslation();
     const location = useLocation();
     const { notifications, unreadCount } = useNotifications();
@@ -15,7 +15,9 @@ function SidebarNavigation() {
     const applicationsUnread = notifications.filter(n => n.type === 'applications' && !n.read).length;
 
     return (
-        <nav>
+        <nav onClick={(event) => {
+            if (event.target.closest("a")) onNavigate?.();
+        }}>
             <SidebarItem
                 label={t("nav.dashboard", "Dashboard")}
                 href="/dashboard"
@@ -90,19 +92,6 @@ function SidebarNavigation() {
                 active={currentPath === "/profile"}
             />
 
-            <SidebarItem
-                label={t("nav.analytics", "Analytics")}
-                href="/analytics"
-                icon="bi bi-graph-up"
-                active={currentPath === "/analytics"}
-            />
-
-            <SidebarItem
-                label={t("nav.settings", "Settings")}
-                href="/settings"
-                icon="bi bi-gear"
-                active={currentPath === "/settings"}
-            />
         </nav>
     );
 }

@@ -10,8 +10,6 @@
     "saved": "ਸੰਭਾਲੇ ਗਏ",
     "notifications": "ਸੂਚਨਾਵਾਂ",
     "profile": "ਪ੍ਰੋਫਾਈਲ",
-    "analytics": "ਵਿਸ਼ਲੇਸ਼ਣ",
-    "settings": "ਸੈਟਿੰਗਾਂ",
     "proMember": "ਪ੍ਰੋ ਮੈਂਬਰ",
     "upgrade": "ਅਪਗ੍ਰੇਡ ਕਰੋ",
     "upgradeToPro": "ਪ੍ਰੋ ਵਿੱਚ ਅਪਗ੍ਰੇਡ ਕਰੋ",
@@ -23,7 +21,6 @@
     "userMenu": {
       "viewProfile": "ਪ੍ਰੋਫਾਈਲ ਦੇਖੋ",
       "editProfile": "ਪ੍ਰੋਫਾਈਲ ਸੰਪਾਦਿਤ ਕਰੋ",
-      "accountSettings": "ਖਾਤਾ ਸੈਟਿੰਗਾਂ",
       "logout": "ਲਾਗਆਉਟ",
       "signOutSubtext": "TalentForge ਤੋਂ ਸਾਈਨ ਆਉਟ ਕਰੋ",
       "proMemberEmail": " ਪ੍ਰੋ ਮੈਂਬਰ • {{email}}"

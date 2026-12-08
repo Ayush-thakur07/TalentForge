@@ -1,11 +1,11 @@
 
 .sidebar {
     position: sticky;
-    top: 0;
-    width: 228px;
-    min-width: 228px;
+    top: var(--dashboard-header-height, 72px);
+    width: 256px;
+    min-width: 256px;
     height: auto;
-    min-height: calc(100vh - 72px);
+    min-height: calc(100vh - var(--dashboard-header-height, 72px));
     box-sizing: border-box;
     padding: 22px 14px;
     background: var(--sidebar-bg);
@@ -16,9 +16,12 @@
     overflow: visible;
     z-index: 100;
     transition:
-        width 0.3s ease,
-        min-width 0.3s ease,
+        transform 0.3s ease,
         box-shadow 0.3s ease;
+}
+
+.sidebar-backdrop {
+    display: none;
 }
 .sidebar nav {
     width: 100%;
@@ -201,101 +204,68 @@
     text-overflow: ellipsis;
     line-height: 1;
 }
-@media (max-width: 1050px) {
-
-    .sidebar {
-        width: 72px;
-        min-width: 72px;
-
-        padding: 20px 8px;
-    }
-
-    .sidebar-item {
-        justify-content: center;
-
-        padding: 0;
-    }
-
-    .sidebar-item span {
-        display: none;
-    }
-
-    .sidebar-item i {
-        margin: 0;
-    }
-}
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
     .sidebar {
         position: fixed;
-        top: auto;
+        top: var(--dashboard-header-height, 72px);
         bottom: 0;
         left: 0;
-        width: 100%;
-        min-width: 100%;
-        height: 68px;
-        min-height: 68px;
-        padding: 7px 10px;
-        border-right: none;
-        border-top: 1px solid #e8e7ef;
-        overflow: hidden;
-        z-index: 1000;
+        width: min(288px, 86vw);
+        min-width: min(288px, 86vw);
+        height: auto;
+        min-height: 0;
+        padding: 20px 14px;
+        border-top: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        z-index: 1100;
+        transform: translateX(-105%);
+        box-shadow: none;
     }
+
+    .sidebar.open {
+        transform: translateX(0);
+        box-shadow: 12px 0 32px rgba(15, 23, 42, 0.16);
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        inset: var(--dashboard-header-height, 72px) 0 0;
+        display: block;
+        border: 0;
+        background: rgba(15, 23, 42, 0.42);
+        z-index: 1050;
+    }
+
     .sidebar nav {
-        height: 100%;
-
-        flex-direction: row;
-
-        align-items: center;
-
-        justify-content: space-around;
-
-        gap: 2px;
+        flex: 0 0 auto;
+        gap: 5px;
     }
 
     .sidebar-item {
-        width: auto;
-        min-width: 46px;
-
-        height: 50px;
-
-        padding: 0 8px;
-
-        justify-content: center;
-
-        border-radius: 12px;
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        justify-content: flex-start;
     }
 
     .sidebar-item span {
-        display: none;
+        display: block;
     }
 
     .sidebar-item i {
-        width: auto;
-        min-width: auto;
-
-        font-size: 18px;
+        width: 20px;
+        min-width: 20px;
+        font-size: 17px;
     }
 
-    .sidebar > .upgrade-card {
-        display: none;
+    .sidebar .upgrade-card {
+        margin-top: 20px;
     }
 }
 
-@media (max-width: 480px) {
-
+@media (prefers-reduced-motion: reduce) {
     .sidebar {
-        height: 60px;
-
-        padding: 5px 4px;
-    }
-
-    .sidebar-item {
-        min-width: 40px;
-
-        padding: 0 6px;
-    }
-
-    .sidebar-item i {
-        font-size: 17px;
+        transition: none;
     }
 }

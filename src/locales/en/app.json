@@ -10,8 +10,6 @@
     "saved": "Saved",
     "notifications": "Notifications",
     "profile": "Profile",
-    "analytics": "Analytics",
-    "settings": "Settings",
     "proMember": "Pro Member",
     "upgrade": "Upgrade",
     "upgradeToPro": "Upgrade to Pro",
@@ -23,7 +21,6 @@
     "userMenu": {
       "viewProfile": "View Profile",
       "editProfile": "Edit Profile",
-      "accountSettings": "Account Settings",
       "logout": "Logout",
       "signOutSubtext": "Sign out from TalentForge",
       "proMemberEmail": "👑 Pro Member • {{email}}"

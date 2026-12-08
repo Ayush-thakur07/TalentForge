@@ -14,13 +14,50 @@ import { subscribeToPosts } from "../../../../services/postsService";
 import { normalizePosts } from "../recommendationUtils";
 
 function DashboardLayout({ children }) {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [isMobileLayout, setIsMobileLayout] = useState(
+        () => window.innerWidth < 1024
+    );
+    const [sidebarOpen, setSidebarOpen] = useState(
+        () => window.innerWidth >= 1024
+    );
     const { currentUser } = useUser();
     const dispatch = useDispatch();
 
     function toggleSidebar() {
-        setSidebarOpen((previous) => !previous);
+        if (isMobileLayout) setSidebarOpen((previous) => !previous);
     }
+
+    function closeMobileSidebar() {
+        if (isMobileLayout) setSidebarOpen(false);
+    }
+
+    useEffect(() => {
+        const syncLayout = () => {
+            const mobile = window.innerWidth < 1024;
+            setIsMobileLayout(mobile);
+            setSidebarOpen(!mobile);
+        };
+
+        window.addEventListener("resize", syncLayout);
+        return () => window.removeEventListener("resize", syncLayout);
+    }, []);
+
+    useEffect(() => {
+        if (!isMobileLayout || !sidebarOpen) return undefined;
+
+        const previousOverflow = document.body.style.overflow;
+        const closeOnEscape = (event) => {
+            if (event.key === "Escape") setSidebarOpen(false);
+        };
+
+        document.body.style.overflow = "hidden";
+        window.addEventListener("keydown", closeOnEscape);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", closeOnEscape);
+        };
+    }, [isMobileLayout, sidebarOpen]);
 
     useEffect(() => {
         if (!currentUser?.uid) {
@@ -59,7 +96,18 @@ function DashboardLayout({ children }) {
             <Header toggleSidebar={toggleSidebar} />
 
             <div className="dashboard_body">
-                <Sidebar sidebarOpen={sidebarOpen} />
+                {isMobileLayout && sidebarOpen && (
+                    <button
+                        type="button"
+                        className="sidebar-backdrop"
+                        aria-label="Close navigation menu"
+                        onClick={() => setSidebarOpen(false)}
+                    />
+                )}
+                <Sidebar
+                    sidebarOpen={sidebarOpen}
+                    onNavigate={closeMobileSidebar}
+                />
 
                 <main className="dashboard_main">
                     {children}

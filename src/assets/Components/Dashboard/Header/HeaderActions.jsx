@@ -22,7 +22,7 @@ function HeaderActions() {
     }
 
     const { unreadCount } = useNotifications();
-    const { unreadCount: unreadMessageCount, markAllAsRead } = useMessages();
+    const { unreadCount: unreadMessageCount } = useMessages();
     const [dropdownOpen, setDropdownOpen] = useState(false);
  
     function toggleDropdown() {
@@ -124,7 +124,6 @@ function HeaderActions() {
                         <div className="buttons_profile">
                             <button onClick={() => navigate("/profile")}><i className="bi bi-person"></i>{t("nav.userMenu.viewProfile", "View Profile")}</button>
                             <button onClick={() => navigate("/profile", {state: { openEdit: true }})}><i className="bi bi-pencil"></i>{t("nav.userMenu.editProfile", "Edit Profile")}</button>
-                            <button><i className="bi bi-gear"></i>{t("nav.userMenu.accountSettings", "Account Settings")}</button>
                         </div>
                         <div className="Logout">
                             <button onClick={UserLogout}><i className="bi bi-box-arrow-left"></i>{t("nav.userMenu.logout", "Logout")}</button>

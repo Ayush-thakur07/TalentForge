@@ -10,6 +10,7 @@ function PostModal({ onClose }) {
     const [selecteddiv, setSeleectedDiv] = useState("shareProject");
     const [projectTitle, setProjectTitle] = useState("");
     const [projectDescription, setProjectDescription] = useState("");
+    
     const [collaboratorData, setCollaboratorData] = useState({
         title: "",
         description: "",
