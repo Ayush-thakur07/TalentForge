@@ -1,4 +1,4 @@
-import { studentData } from "./students";
+import { studentData } from "./students.js";
 
 /**
  * Rich demo project data for TalentForge.

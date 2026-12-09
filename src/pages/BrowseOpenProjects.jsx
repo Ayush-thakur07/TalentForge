@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { projectsData, getProjectLead } from "../data/projects";
+import { getProjectLead } from "../data/projects";
 import PostModal from "../assets/Components/Dashboard/Hero/PostModal";
 import ProjectCard from "../components/projects/ProjectCard";
 import ProjectDetailDrawer from "../components/projects/ProjectDetailDrawer";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 import { filterProjects, getProjectSlots, paginateItems } from "../utils/projectFilters";
+import {
+  getMyProjectJoinRequests,
+  getProjects,
+  requestToJoinProject,
+} from "../services/projectsApi";
 import "./BrowseOpenProjects.css";
 
 export default function BrowseOpenProjects() {
+  const [projects, setProjects] = useState([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [joinRequestsError, setJoinRequestsError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebouncedValue(searchQuery);
   const [selectedDomain, setSelectedDomain] = useState("All Domains");
@@ -18,22 +28,58 @@ export default function BrowseOpenProjects() {
   const [postModalOpen, setPostModalOpen] = useState(false);
   const [activeTech, setActiveTech] = useState("");
   const [sentProjectIds, setSentProjectIds] = useState({});
-  const [toast, setToast] = useState("");
+  const [joiningProjectIds, setJoiningProjectIds] = useState({});
+  const [toast, setToast] = useState({ message: "", isError: false });
 
   const domains = useMemo(
-    () => [...new Set(projectsData.map((project) => project.category).filter(Boolean))],
-    []
+    () => [...new Set(projects.map((project) => project.category).filter(Boolean))],
+    [projects]
   );
 
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadProjectData() {
+      const projectsRequest = getProjects()
+        .then((loadedProjects) => {
+          if (isActive) setProjects(loadedProjects);
+        })
+        .catch((error) => {
+          if (isActive) setLoadError(error.message || "Unable to load projects.");
+        });
+      const joinRequestsRequest = getMyProjectJoinRequests()
+        .then((joinRequests) => {
+          if (isActive) {
+            setSentProjectIds(
+              Object.fromEntries(joinRequests.map((request) => [request.projectId, true]))
+            );
+          }
+        })
+        .catch((error) => {
+          if (isActive) {
+            setJoinRequestsError(error.message || "Unable to load your join requests.");
+          }
+        });
+
+      await Promise.all([projectsRequest, joinRequestsRequest]);
+      if (isActive) setIsLoadingProjects(false);
+    }
+
+    loadProjectData();
+    return () => {
+      isActive = false;
+    };
+  }, [loadAttempt]);
+
   const filteredProjects = useMemo(() => {
-    return filterProjects(projectsData, {
+    return filterProjects(projects, {
       query: debouncedSearchQuery,
       domain: selectedDomain,
       recruitingOnly,
       tech: activeTech
     });
   // Recompute once when all filters change so card, counter, and spotlight stay synchronized.
-  }, [debouncedSearchQuery, selectedDomain, recruitingOnly, activeTech]);
+  }, [projects, debouncedSearchQuery, selectedDomain, recruitingOnly, activeTech]);
 
   const pageSize = 6;
   const pageCount = Math.max(1, Math.ceil(filteredProjects.length / pageSize));
@@ -44,10 +90,10 @@ export default function BrowseOpenProjects() {
 
   // Keep the toast visible briefly, then clean up its timer when it changes or unmounts.
   useEffect(() => {
-    if (!toast) return undefined;
-    const timerId = window.setTimeout(() => setToast(""), 2600);
+    if (!toast.message) return undefined;
+    const timerId = window.setTimeout(() => setToast({ message: "", isError: false }), 2600);
     return () => window.clearTimeout(timerId);
-  }, [toast]);
+  }, [toast.message]);
 
   const changeTechFilter = (tech) => {
     setActiveTech(tech);
@@ -62,11 +108,25 @@ export default function BrowseOpenProjects() {
     setPage(1);
   };
 
-  const sendJoinRequest = (project) => {
-    if (sentProjectIds[project.id]) return;
+  const sendJoinRequest = async (project, note = "") => {
+    if (sentProjectIds[project.id] || joiningProjectIds[project.id]) return;
 
-    setSentProjectIds((current) => ({ ...current, [project.id]: true }));
-    setToast(`Request sent to ${getProjectLead(project.leadId)?.name || "the project lead"}`);
+    setJoiningProjectIds((current) => ({ ...current, [project.id]: true }));
+    try {
+      await requestToJoinProject(project.id, note);
+      setSentProjectIds((current) => ({ ...current, [project.id]: true }));
+      setToast({
+        message: `Request sent to ${getProjectLead(project.leadId)?.name || "the project lead"}`,
+        isError: false,
+      });
+    } catch (error) {
+      setToast({
+        message: `Could not send request: ${error.message}`,
+        isError: true,
+      });
+    } finally {
+      setJoiningProjectIds((current) => ({ ...current, [project.id]: false }));
+    }
   };
 
   const isDefaultGridView =
@@ -172,7 +232,28 @@ export default function BrowseOpenProjects() {
         </div>
       </div>
 
-      {filteredProjects.length === 0 ? (
+      {isLoadingProjects ? (
+        <div className="bop-empty" role="status">
+          <h2>Loading open projects...</h2>
+        </div>
+      ) : loadError ? (
+        <div className="bop-empty" role="alert">
+          <h2>Could not load projects</h2>
+          <p>{loadError}</p>
+          <button
+            type="button"
+            className="bop-btn-primary"
+            onClick={() => {
+              setLoadError("");
+              setJoinRequestsError("");
+              setIsLoadingProjects(true);
+              setLoadAttempt((attempt) => attempt + 1);
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      ) : filteredProjects.length === 0 ? (
         <div className="bop-empty">
           <i className="bi bi-folder2-open" />
           <h2>No projects found</h2>
@@ -190,6 +271,7 @@ export default function BrowseOpenProjects() {
                 slots={getProjectSlots(spotlightProject)}
                 featured
                 joinSent={Boolean(sentProjectIds[spotlightProject.id])}
+                joinLoading={Boolean(joiningProjectIds[spotlightProject.id])}
                 onOpen={setActiveProject}
                 onJoin={sendJoinRequest}
                 onTechFilter={changeTechFilter}
@@ -202,6 +284,7 @@ export default function BrowseOpenProjects() {
                 lead={getProjectLead(project.leadId)}
                 slots={getProjectSlots(project)}
                 joinSent={Boolean(sentProjectIds[project.id])}
+                joinLoading={Boolean(joiningProjectIds[project.id])}
                 onOpen={setActiveProject}
                 onJoin={sendJoinRequest}
                 onTechFilter={changeTechFilter}
@@ -222,12 +305,19 @@ export default function BrowseOpenProjects() {
         </>
       )}
 
+      {joinRequestsError && !loadError && (
+        <div className="bop-api-warning" role="alert">
+          Join request history is unavailable: {joinRequestsError}
+        </div>
+      )}
+
       {activeProject && (
         <ProjectDetailDrawer
           project={activeProject}
           lead={getProjectLead(activeProject.leadId)}
           slots={getProjectSlots(activeProject)}
           joinSent={Boolean(sentProjectIds[activeProject.id])}
+          joinLoading={Boolean(joiningProjectIds[activeProject.id])}
           onClose={() => setActiveProject(null)}
           onJoin={sendJoinRequest}
         />
@@ -235,10 +325,13 @@ export default function BrowseOpenProjects() {
 
       {postModalOpen && <PostModal onClose={() => setPostModalOpen(false)} />}
 
-      {toast && (
-        <div className="bop-toast" role="status">
-          <i className="bi bi-check-circle-fill" />
-          {toast}
+      {toast.message && (
+        <div
+          className={`bop-toast${toast.isError ? " bop-toast-error" : ""}`}
+          role={toast.isError ? "alert" : "status"}
+        >
+          <i className={`bi ${toast.isError ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill"}`} />
+          {toast.message}
         </div>
       )}
     </div>
