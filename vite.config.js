@@ -8,9 +8,12 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   server: {
-  host: 'localhost',
-  port: 5173,
-  strictPort: false,
-},
+    host: 'localhost',
+    port: 5173,
+    strictPort: false,
+    proxy: {
+      "/api": "http://localhost:3001",
+    },
+  },
 })
 

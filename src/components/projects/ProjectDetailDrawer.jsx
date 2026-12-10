@@ -16,6 +16,7 @@ export default function ProjectDetailDrawer({
   lead,
   slots,
   joinSent,
+  joinLoading = false,
   onClose,
   onJoin
 }) {
@@ -43,7 +44,7 @@ export default function ProjectDetailDrawer({
 
   const submitRequest = (event) => {
     event.preventDefault();
-    if (!joinSent) onJoin(project, note.trim());
+    if (!joinSent && !joinLoading) onJoin(project, note.trim());
   };
 
   return (
@@ -113,10 +114,14 @@ export default function ProjectDetailDrawer({
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Tell the lead why you'd like to collaborate..."
-            disabled={joinSent}
+            disabled={joinSent || joinLoading}
           />
-          <button type="submit" className={joinSent ? "bop-btn-sent" : ""} disabled={joinSent}>
-            {joinSent ? "Request Sent ✓" : "Send Collaboration Note & Request to Join"}
+          <button
+            type="submit"
+            className={joinSent ? "bop-btn-sent" : ""}
+            disabled={joinSent || joinLoading}
+          >
+            {joinSent ? "Request Sent ✓" : joinLoading ? "Sending..." : "Send Collaboration Note & Request to Join"}
           </button>
         </form>
       </aside>

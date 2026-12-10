@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node --env-file=.env.local server.js",
+    "start:api": "node server.js",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "jest",
+    "test:api": "node --test server/projects/validation.test.js server/projects/firestoreRest.test.js",
     "test:watch": "jest --watch",
     "test:e2e": "playwright test"
   },

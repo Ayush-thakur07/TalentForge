@@ -32,6 +32,7 @@ export default function ProjectCard({
   slots,
   featured = false,
   joinSent,
+  joinLoading = false,
   onOpen,
   onJoin,
   onTechFilter
@@ -111,9 +112,9 @@ export default function ProjectCard({
           type="button"
           className={joinSent ? "bop-btn-primary bop-btn-sent" : "bop-btn-primary"}
           onClick={() => onJoin(project)}
-          disabled={joinSent}
+          disabled={joinSent || joinLoading}
         >
-          {joinSent ? "Request Sent ✓" : "Request to Join"}
+          {joinSent ? "Request Sent ✓" : joinLoading ? "Sending..." : "Request to Join"}
         </button>
       </div>
     </article>
