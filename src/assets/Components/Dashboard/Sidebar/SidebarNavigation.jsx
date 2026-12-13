@@ -41,13 +41,6 @@ function SidebarNavigation({ onNavigate }) {
             />
 
             <SidebarItem
-                label={t("nav.myListings", "My Listings")}
-                href="/listings"
-                icon="bi bi-card-list"
-                active={currentPath === "/listings"}
-            />
-
-            <SidebarItem
                 label={t("nav.connections", "Connections")}
                 href="/connections"
                 icon="bi bi-people"
