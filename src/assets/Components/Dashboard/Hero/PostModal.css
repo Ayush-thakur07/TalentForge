@@ -407,3 +407,164 @@
     .post-form, .collaborator-form, .available-help-form, .need-help-form { padding: 18px; }
     .post-form button[type="submit"], .collaborator-form button[type="submit"], .available-help-form button[type="submit"], .need-help-form button[type="submit"] { width: 100%; }
 }
+
+/* ==========================================================================
+   DARK THEME SUPPORT (TalentForge Design Tokens)
+   ========================================================================== */
+[data-theme="dark"] .post-modal-overlay {
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+[data-theme="dark"] .post-modal {
+    background: var(--surface, #111827);
+    border-color: var(--border, #2b374a);
+    box-shadow: 0 24px 60px var(--shadow, rgba(2, 6, 23, 0.5));
+}
+
+[data-theme="dark"] .post-modal-header {
+    background: var(--surface, #111827);
+    border-bottom-color: var(--border, #2b374a);
+}
+
+[data-theme="dark"] .post-modal .Heading h1,
+[data-theme="dark"] .collaborator-form h2,
+[data-theme="dark"] .available-help-form h2,
+[data-theme="dark"] .need-help-form h2 {
+    color: var(--text-primary, #e5e7eb);
+}
+
+[data-theme="dark"] .post-modal .Heading p,
+[data-theme="dark"] .collaborator-form > p,
+[data-theme="dark"] .available-help-form > p,
+[data-theme="dark"] .need-help-form > p,
+[data-theme="dark"] .post-modal .tabs > div p,
+[data-theme="dark"] .post-form textarea + div {
+    color: var(--text-muted, #a5b4c6);
+}
+
+[data-theme="dark"] .post-modal-header > .post-modal-close {
+    background: var(--surface-alt, #182235) !important;
+    border-color: var(--border, #2b374a) !important;
+    color: var(--text-primary, #e5e7eb) !important;
+}
+
+[data-theme="dark"] .post-modal-header > .post-modal-close:hover {
+    background: var(--brand-soft, rgba(139, 92, 246, 0.18)) !important;
+    border-color: var(--brand, #8b5cf6) !important;
+    color: var(--brand-strong, #a78bfa) !important;
+}
+
+[data-theme="dark"] .post-modal .tabs {
+    background: var(--surface-alt, #182235);
+    border-bottom-color: var(--border, #2b374a);
+}
+
+[data-theme="dark"] .post-modal .tabs > div {
+    background: var(--surface, #111827);
+    border-color: var(--border, #2b374a);
+}
+
+[data-theme="dark"] .post-modal .tabs > div:hover {
+    border-color: var(--border-strong, #354150);
+    box-shadow: 0 7px 18px var(--shadow, rgba(2, 6, 23, 0.5));
+}
+
+[data-theme="dark"] .post-modal .tabs > div > i {
+    background: var(--brand-soft, rgba(139, 92, 246, 0.18));
+    color: var(--brand-strong, #a78bfa);
+}
+
+[data-theme="dark"] .post-modal .tabs > div h1 {
+    color: var(--text-primary, #e5e7eb);
+}
+
+[data-theme="dark"] .post-modal .tabs > div.active {
+    background: var(--brand-soft, rgba(139, 92, 246, 0.18));
+    border-color: var(--brand, #8b5cf6);
+}
+
+[data-theme="dark"] .post-modal .tabs > div.active > i {
+    background: var(--brand, #8b5cf6);
+    color: #ffffff;
+}
+
+[data-theme="dark"] .post-modal .tabs > div.active h1 {
+    color: var(--brand-strong, #a78bfa);
+}
+
+[data-theme="dark"] .post-modal .tabs > div.active::after {
+    background: var(--brand, #8b5cf6);
+}
+
+[data-theme="dark"] .post-form label,
+[data-theme="dark"] .collaborator-form label,
+[data-theme="dark"] .available-help-form label,
+[data-theme="dark"] .need-help-form label {
+    color: var(--text-secondary, #d1d5db);
+}
+
+[data-theme="dark"] .post-form textarea,
+[data-theme="dark"] .collaborator-form input,
+[data-theme="dark"] .collaborator-form textarea,
+[data-theme="dark"] .collaborator-form select,
+[data-theme="dark"] .available-help-form input,
+[data-theme="dark"] .available-help-form textarea,
+[data-theme="dark"] .available-help-form select,
+[data-theme="dark"] .need-help-form input,
+[data-theme="dark"] .need-help-form textarea,
+[data-theme="dark"] .need-help-form select {
+    background: var(--surface-alt, #182235);
+    border-color: var(--border, #2b374a);
+    color: var(--text-primary, #e5e7eb);
+}
+
+[data-theme="dark"] .post-modal select option {
+    background: var(--surface, #111827);
+    color: var(--text-primary, #e5e7eb);
+}
+
+[data-theme="dark"] .post-form textarea:focus,
+[data-theme="dark"] .collaborator-form input:focus,
+[data-theme="dark"] .collaborator-form textarea:focus,
+[data-theme="dark"] .collaborator-form select:focus,
+[data-theme="dark"] .available-help-form input:focus,
+[data-theme="dark"] .available-help-form textarea:focus,
+[data-theme="dark"] .available-help-form select:focus,
+[data-theme="dark"] .need-help-form input:focus,
+[data-theme="dark"] .need-help-form textarea:focus,
+[data-theme="dark"] .need-help-form select:focus {
+    background: var(--surface-alt, #182235);
+    border-color: var(--brand, #8b5cf6);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
+
+[data-theme="dark"] .post-form textarea::placeholder,
+[data-theme="dark"] .collaborator-form input::placeholder,
+[data-theme="dark"] .collaborator-form textarea::placeholder,
+[data-theme="dark"] .available-help-form input::placeholder,
+[data-theme="dark"] .available-help-form textarea::placeholder,
+[data-theme="dark"] .need-help-form input::placeholder,
+[data-theme="dark"] .need-help-form textarea::placeholder {
+    color: var(--text-soft, #7f8ea3);
+}
+
+[data-theme="dark"] .post-form button[type="submit"],
+[data-theme="dark"] .collaborator-form button[type="submit"],
+[data-theme="dark"] .available-help-form button[type="submit"],
+[data-theme="dark"] .need-help-form button[type="submit"] {
+    background: var(--brand, #8b5cf6);
+    color: #ffffff;
+}
+
+[data-theme="dark"] .post-form button[type="submit"]:hover:not(:disabled),
+[data-theme="dark"] .collaborator-form button[type="submit"]:hover,
+[data-theme="dark"] .available-help-form button[type="submit"]:hover,
+[data-theme="dark"] .need-help-form button[type="submit"]:hover {
+    background: var(--brand-strong, #a78bfa);
+}
+
+[data-theme="dark"] .post-form button[type="submit"]:disabled {
+    background: var(--surface-soft, #1f2937);
+    color: var(--text-soft, #7f8ea3);
+}

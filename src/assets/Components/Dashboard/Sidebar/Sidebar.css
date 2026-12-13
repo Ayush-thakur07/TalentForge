@@ -1,11 +1,12 @@
 
 .sidebar {
-    position: sticky;
+    position: fixed;
     top: var(--dashboard-header-height, 72px);
+    left: 0;
+    bottom: 0;
     width: 256px;
     min-width: 256px;
     height: auto;
-    min-height: calc(100vh - var(--dashboard-header-height, 72px));
     box-sizing: border-box;
     padding: 22px 14px;
     background: var(--sidebar-bg);
@@ -13,11 +14,49 @@
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    overflow: visible;
+    overflow-y: auto;
+    overflow-x: hidden;
     z-index: 100;
     transition:
+        width 0.25s ease,
+        min-width 0.25s ease,
+        padding 0.25s ease,
+        opacity 0.2s ease,
         transform 0.3s ease,
         box-shadow 0.3s ease;
+}
+
+@media (min-width: 1024px) {
+    .sidebar.closed {
+        width: 76px;
+        min-width: 76px;
+        padding: 22px 12px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .sidebar.closed .sidebar-item {
+        justify-content: center;
+        padding: 0;
+        gap: 0;
+    }
+
+    .sidebar.closed .sidebar-item span:not(.sidebar-badge) {
+        display: none;
+    }
+
+    .sidebar.closed .sidebar-item .sidebar-badge {
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        padding: 1px 5px !important;
+        font-size: 9px !important;
+        line-height: 1.2;
+    }
+
+    .sidebar.closed .upgrade-card {
+        display: none;
+    }
 }
 
 .sidebar-backdrop {

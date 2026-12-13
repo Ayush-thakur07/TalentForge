@@ -24,7 +24,7 @@ function DashboardLayout({ children }) {
     const dispatch = useDispatch();
 
     function toggleSidebar() {
-        if (isMobileLayout) setSidebarOpen((previous) => !previous);
+        setSidebarOpen((previous) => !previous);
     }
 
     function closeMobileSidebar() {
@@ -95,7 +95,7 @@ function DashboardLayout({ children }) {
         <div className="dashboard">
             <Header toggleSidebar={toggleSidebar} />
 
-            <div className="dashboard_body">
+            <div className={`dashboard_body ${!isMobileLayout && !sidebarOpen ? "sidebar-collapsed" : ""}`}>
                 {isMobileLayout && sidebarOpen && (
                     <button
                         type="button"

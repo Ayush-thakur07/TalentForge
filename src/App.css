@@ -55,7 +55,7 @@ html,
 body,
 #root {
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 .search_icons {
@@ -109,8 +109,9 @@ body,
     background: var(--header-bg);
     border-bottom: 1px solid var(--border);
 
-    position: relative;
-    z-index: 100;
+    position: sticky;
+    top: 0;
+    z-index: 1200;
 }
 
 
@@ -1022,6 +1023,16 @@ html[data-theme="dark"] .theme-toggle:active .theme-toggle-thumb {
     gap: 16px;
     padding: 0 24px 28px 0;
     margin: 0;
+}
+@media (min-width: 1024px) {
+    .dashboard .dashboard_body {
+        padding-left: 272px;
+        transition: padding-left 0.25s ease;
+    }
+
+    .dashboard .dashboard_body.sidebar-collapsed {
+        padding-left: 92px;
+    }
 }
 .dashboard_main {
     flex: 1;
