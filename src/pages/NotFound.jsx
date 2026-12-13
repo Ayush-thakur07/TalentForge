@@ -77,12 +77,12 @@ function NotFound() {
                 <i className="bi bi-folder" /> {t("notFound.projects", "Projects")}
               </Link>
               <span className="tf-not-found-divider">•</span>
-              <Link to="/about" className="tf-not-found-link">
-                <i className="bi bi-info-circle" /> {t("notFound.about", "About")}
+              <Link to="/profile" className="tf-not-found-link">
+                <i className="bi bi-person" /> {t("nav.profile", "Profile")}
               </Link>
               <span className="tf-not-found-divider">•</span>
-              <Link to="/contact" className="tf-not-found-link">
-                <i className="bi bi-envelope" /> {t("notFound.contact", "Contact")}
+              <Link to="/messages" className="tf-not-found-link">
+                <i className="bi bi-chat" /> {t("nav.messages", "Messages")}
               </Link>
             </div>
           </div>
