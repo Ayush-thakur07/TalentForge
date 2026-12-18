@@ -36,8 +36,8 @@
     "newBadge": "{{count}} new"
   },
   "auth": {
-    "welcomeBack": "Welcome Back!",
-    "loginSubtitle": "Login to continue to TalentForge",
+    "welcomeBack": "Welcome back",
+    "loginSubtitle": "Log in to continue to TalentForge",
     "emailLabel": "Email Address",
     "emailPlaceholder": "Enter your college email",
     "passwordLabel": "Password",
@@ -47,7 +47,7 @@
     "createPasswordPlaceholder": "Create a password",
     "rememberMe": "Remember me",
     "forgotPassword": "Forgot Password?",
-    "loginButton": "Login",
+    "loginButton": "Log in",
     "loggingIn": "Logging in...",
     "orContinueWith": "or continue with",
     "continueWithGoogle": "Continue with Google",

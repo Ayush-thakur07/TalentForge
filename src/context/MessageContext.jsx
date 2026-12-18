@@ -57,6 +57,9 @@ function readMessages(storageKey, userKey) {
 function MessageStore({ storageKey, currentUser, children }) {
     const userKey = getUserKey(currentUser);
     const myId = currentUser?.uid || currentUser?.id || 'me';
+    const accountStatus = String(currentUser?.status || currentUser?.accountStatus || '').toUpperCase();
+    const canSubscribeToMessages = currentUser?.emailVerified === true
+        && ['ACTIVE', 'APPROVED'].includes(accountStatus);
 
     const [messages, setMessages] = useState(() => readMessages(storageKey, userKey));
 
@@ -69,9 +72,9 @@ function MessageStore({ storageKey, currentUser, children }) {
         }
     }, [messages, storageKey]);
 
-    // Connect to Firestore real-time listener if authenticated
+    // Connect to Firestore only for verified, active accounts
     useEffect(() => {
-        if (!currentUser?.uid) return;
+        if (!currentUser?.uid || !canSubscribeToMessages) return;
 
         const unsubscribe = subscribeToFirestoreMessages((firestoreList) => {
             if (!Array.isArray(firestoreList) || firestoreList.length === 0) return;
@@ -94,7 +97,7 @@ function MessageStore({ storageKey, currentUser, children }) {
                 unsubscribe();
             }
         };
-    }, [currentUser?.uid]);
+    }, [currentUser?.uid, canSubscribeToMessages]);
 
     // Unread count: only incoming messages that are unread
     const unreadCount = useMemo(() => {

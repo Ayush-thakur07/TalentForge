@@ -1,0 +1,490 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function accountPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function verifiedActiveUser() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && (
+          !exists(accountPath(request.auth.uid))
+          || get(accountPath(request.auth.uid)).data.status in ['ACTIVE', 'APPROVED']
+        );
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(accountPath(request.auth.uid))
+        && get(accountPath(request.auth.uid)).data.role == 'ADMIN'
+        && get(accountPath(request.auth.uid)).data.status == 'ACTIVE';
+    }
+
+    function isApprovedMentor() {
+      return signedIn()
+        && exists(accountPath(request.auth.uid))
+        && get(accountPath(request.auth.uid)).data.role == 'MENTOR'
+        && get(accountPath(request.auth.uid)).data.status == 'APPROVED'
+        && request.auth.token.email_verified == true;
+    }
+
+    function invitePath(tokenHash) {
+      return /databases/$(database)/documents/faculty_invites/$(tokenHash);
+    }
+
+    function inviteWasClaimed(data, uid) {
+      return request.auth.token.email_verified == true
+        && data.inviteTokenHash is string
+        && existsAfter(invitePath(data.inviteTokenHash))
+        && getAfter(invitePath(data.inviteTokenHash)).data.status == 'CLAIMED'
+        && getAfter(invitePath(data.inviteTokenHash)).data.claimedBy == uid
+        && getAfter(invitePath(data.inviteTokenHash)).data.claimedEmail == request.auth.token.email
+        && getAfter(invitePath(data.inviteTokenHash)).data.recipientEmail == request.auth.token.email;
+    }
+
+    function institutionalEmail(email) {
+      return email is string
+        && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && !email.matches('.*@gmail[.]com')
+        && !email.matches('.*@yahoo[.]com')
+        && !email.matches('.*@outlook[.]com')
+        && !email.matches('.*@hotmail[.]com')
+        && !email.matches('.*@icloud[.]com')
+        && !email.matches('.*@proton[.]me');
+    }
+
+    function emailDomain(email) {
+      return email.split('@')[1];
+    }
+
+    function ownEmailAndTenant(data) {
+      return request.auth.token.email is string
+        && data.email == request.auth.token.email
+        && (
+          (
+            request.auth.token.email_verified == true
+            && data.tenantDomain == emailDomain(request.auth.token.email)
+            && data.tenantId == data.tenantDomain
+          )
+          || (
+            request.auth.token.email_verified != true
+            && data.tenantDomain == null
+            && data.tenantId == null
+          )
+        );
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow get: if signedIn() && request.auth.uid != uid && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'role', 'status', 'tenantDomain', 'tenantId',
+          'institutionName', 'department', 'designation', 'verificationReference',
+          'mentoringFocus', 'createdAt', 'invited', 'inviteTokenHash'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.createdAt == request.time
+        && ownEmailAndTenant(request.resource.data)
+        && (
+          (
+            request.resource.data.role == 'STUDENT'
+            && request.resource.data.status == 'ACTIVE'
+            && request.auth.token.email.matches('^[a-z]+[0-9]{4}[.][a-z]+(23|24|25|26)@chitkara[.]edu[.]in$')
+          )
+          || (
+            request.resource.data.role == 'MENTOR'
+            && request.resource.data.status == 'PENDING_APPROVAL'
+            && institutionalEmail(request.auth.token.email)
+            && request.resource.data.institutionName is string
+            && request.resource.data.department is string
+            && request.resource.data.designation is string
+            && request.resource.data.verificationReference is string
+          )
+          || (
+            request.resource.data.role == 'MENTOR'
+            && request.resource.data.status == 'APPROVED'
+            && request.resource.data.invited == true
+            && request.auth.token.email_verified == true
+            && institutionalEmail(request.auth.token.email)
+            && request.resource.data.institutionName is string
+            && request.resource.data.department is string
+            && request.resource.data.designation is string
+            && request.resource.data.inviteTokenHash is string
+            && inviteWasClaimed(request.resource.data, uid)
+          )
+        );
+
+      allow update: if (
+        isAdmin()
+        && resource.data.role == 'MENTOR'
+        && resource.data.status == 'PENDING_APPROVAL'
+        && request.resource.data.role == 'MENTOR'
+        && request.resource.data.status in ['APPROVED', 'REJECTED']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && (
+          request.resource.data.status != 'REJECTED'
+          || (
+            request.resource.data.rejectionReason is string
+            && request.resource.data.rejectionReason.size() >= 3
+            && request.resource.data.rejectionReason.size() <= 300
+          )
+        )
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'cohortId', 'department', 'rejectionReason'
+        ])
+        && (request.resource.data.status != 'APPROVED' || resource.data.tenantDomain is string)
+      )
+        || (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.tenantId == resource.data.tenantId
+          && request.resource.data.tenantDomain == resource.data.tenantDomain
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'avatar', 'profileImage', 'department', 'designation', 'campus', 'updatedAt'
+          ])
+        )
+        || (
+          signedIn()
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && resource.data.email == request.auth.token.email
+          && resource.data.tenantDomain == null
+          && request.resource.data.tenantDomain == emailDomain(request.auth.token.email)
+          && request.resource.data.tenantId == request.resource.data.tenantDomain
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'tenantDomain', 'tenantId'
+          ])
+          )
+          || (
+            signedIn()
+            && request.auth.uid == uid
+            && request.auth.token.email_verified == true
+            && resource.data.role == 'MENTOR'
+            && resource.data.status == 'REJECTED'
+            && request.resource.data.role == 'MENTOR'
+            && request.resource.data.status == 'PENDING_APPROVAL'
+            && resource.data.email == request.auth.token.email
+            && request.resource.data.tenantDomain == resource.data.tenantDomain
+            && request.resource.data.tenantId == resource.data.tenantId
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.institutionName is string
+            && request.resource.data.institutionName.size() > 0
+            && request.resource.data.department is string
+            && request.resource.data.designation is string
+            && request.resource.data.verificationReference is string
+            && request.resource.data.verificationReference.size() > 0
+            && request.resource.data.mentoringFocus is string
+            && request.resource.data.mentoringFocus.size() <= 300
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'name', 'institutionName', 'department', 'designation',
+              'verificationReference', 'mentoringFocus', 'resubmittedAt', 'rejectionReason'
+            ])
+        );
+
+      allow delete: if false;
+    }
+
+    match /mentor_applications/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'role', 'status', 'tenantDomain', 'tenantId',
+          'institutionName', 'department', 'designation', 'verificationReference',
+          'mentoringFocus', 'createdAt', 'invited', 'inviteTokenHash'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'MENTOR'
+        && request.resource.data.status == 'PENDING_APPROVAL'
+        && request.resource.data.createdAt == request.time
+        && ownEmailAndTenant(request.resource.data)
+        && institutionalEmail(request.auth.token.email)
+        && request.resource.data.institutionName is string
+        && request.resource.data.institutionName.size() > 0
+        && request.resource.data.department is string
+        && request.resource.data.designation is string
+        && request.resource.data.verificationReference is string
+        && request.resource.data.verificationReference.size() > 0
+        && request.resource.data.mentoringFocus is string
+        && request.resource.data.mentoringFocus.size() <= 300
+        || (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.keys().hasOnly([
+            'uid', 'email', 'name', 'role', 'status', 'tenantDomain', 'tenantId',
+            'institutionName', 'department', 'designation', 'verificationReference',
+            'mentoringFocus', 'createdAt', 'invited', 'inviteTokenHash'
+          ])
+          && request.resource.data.role == 'MENTOR'
+          && request.resource.data.status == 'APPROVED'
+          && request.resource.data.invited == true
+          && request.auth.token.email_verified == true
+          && request.resource.data.inviteTokenHash is string
+          && request.resource.data.institutionName is string
+          && request.resource.data.department is string
+          && request.resource.data.designation is string
+          && request.resource.data.verificationReference is string
+          && ownEmailAndTenant(request.resource.data)
+          && institutionalEmail(request.auth.token.email)
+          && inviteWasClaimed(request.resource.data, uid)
+        );
+
+      allow update: if (
+        isAdmin()
+        && resource.data.status == 'PENDING_APPROVAL'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedAt', 'reviewedBy', 'rejectionReason', 'cohortId', 'department'
+        ])
+        && request.resource.data.status in ['PENDING_APPROVAL', 'APPROVED', 'REJECTED']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && (request.resource.data.status != 'APPROVED' || resource.data.tenantDomain is string)
+        && (
+          request.resource.data.status != 'REJECTED'
+          || (
+            request.resource.data.rejectionReason is string
+            && request.resource.data.rejectionReason.size() >= 3
+            && request.resource.data.rejectionReason.size() <= 300
+          )
+        )
+      ) || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && resource.data.email == request.auth.token.email
+        && resource.data.status in ['PENDING_APPROVAL', 'APPROVED']
+        && resource.data.tenantDomain == null
+        && request.resource.data.tenantDomain == emailDomain(request.auth.token.email)
+        && request.resource.data.tenantId == request.resource.data.tenantDomain
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'tenantDomain', 'tenantId'
+        ])
+      ) || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && resource.data.status == 'REJECTED'
+        && request.resource.data.status == 'PENDING_APPROVAL'
+        && resource.data.email == request.auth.token.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.tenantDomain == resource.data.tenantDomain
+        && request.resource.data.tenantId == resource.data.tenantId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.institutionName is string
+        && request.resource.data.institutionName.size() > 0
+        && request.resource.data.department is string
+        && request.resource.data.designation is string
+        && request.resource.data.verificationReference is string
+        && request.resource.data.verificationReference.size() > 0
+        && request.resource.data.mentoringFocus is string
+        && request.resource.data.mentoringFocus.size() <= 300
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'status', 'name', 'institutionName', 'department', 'designation',
+        'verificationReference', 'mentoringFocus', 'resubmittedAt', 'rejectionReason'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /faculty_invites/{tokenHash} {
+      allow get: if resource.data.status == 'AVAILABLE'
+        && resource.data.expiresAt > request.time;
+      allow list: if false;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+        'status', 'recipientEmail', 'createdBy', 'createdAt', 'expiresAt'
+        ])
+        && request.resource.data.status == 'AVAILABLE'
+        && request.resource.data.recipientEmail is string
+        && institutionalEmail(request.resource.data.recipientEmail)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(8, 'd');
+      allow update: if signedIn()
+        && request.auth.token.email_verified == true
+        && resource.data.status == 'AVAILABLE'
+        && resource.data.expiresAt > request.time
+        && resource.data.recipientEmail == request.auth.token.email
+        && request.resource.data.status == 'CLAIMED'
+        && request.resource.data.claimedBy == request.auth.uid
+        && request.resource.data.claimedEmail == request.auth.token.email
+        && request.resource.data.claimedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'status', 'claimedBy', 'claimedEmail', 'claimedAt'
+        ])
+        && existsAfter(accountPath(request.auth.uid))
+        && getAfter(accountPath(request.auth.uid)).data.inviteTokenHash == tokenHash
+        && existsAfter(/databases/$(database)/documents/mentor_applications/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/mentor_applications/$(request.auth.uid)).data.inviteTokenHash == tokenHash;
+      allow delete: if false;
+    }
+
+    match /projects/{projectId} {
+      allow get, list: if isApprovedMentor()
+        && resource.data.assignedMentorUid == request.auth.uid;
+      allow update: if isApprovedMentor()
+        && resource.data.assignedMentorUid == request.auth.uid
+        && request.resource.data.assignedMentorUid == request.auth.uid
+        && resource.data.status in ['PENDING', 'SUBMITTED', 'CHANGES_REQUESTED']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'status', 'changeFeedback', 'changesRequestedBy', 'changesRequestedAt',
+        'vivaPassed', 'vivaQuestions', 'verifiedBy', 'verifiedAt', 'endorsedSkills', 'snapshotHash'
+        ])
+        && (
+        (
+          request.resource.data.status == 'CHANGES_REQUESTED'
+          && request.resource.data.changeFeedback is string
+          && request.resource.data.changeFeedback.size() > 0
+          && request.resource.data.changeFeedback.size() <= 1000
+          && request.resource.data.changesRequestedBy == request.auth.uid
+          && request.resource.data.changesRequestedAt == request.time
+        )
+        || (
+          request.resource.data.status == 'VERIFIED'
+          && request.resource.data.vivaPassed == true
+          && request.resource.data.verifiedBy == request.auth.uid
+          && request.resource.data.verifiedAt == request.time
+          && request.resource.data.endorsedSkills is list
+          && request.resource.data.vivaQuestions is list
+          && request.resource.data.vivaQuestions.size() >= 3
+          && request.resource.data.vivaQuestions[0].passed == true
+          && request.resource.data.vivaQuestions[1].passed == true
+          && request.resource.data.vivaQuestions[2].passed == true
+          && request.resource.data.snapshotHash.matches('^[a-f0-9]{64}$')
+        )
+        );
+      allow create, delete: if false;
+    }
+
+    match /project_submissions/{submissionId} {
+      allow get, list: if isApprovedMentor()
+        && resource.data.assignedMentorUid == request.auth.uid;
+      allow update: if isApprovedMentor()
+        && resource.data.assignedMentorUid == request.auth.uid
+        && request.resource.data.assignedMentorUid == request.auth.uid
+        && resource.data.status in ['PENDING', 'SUBMITTED', 'CHANGES_REQUESTED']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'status', 'changeFeedback', 'changesRequestedBy', 'changesRequestedAt',
+        'vivaPassed', 'vivaQuestions', 'verifiedBy', 'verifiedAt', 'endorsedSkills', 'snapshotHash'
+        ])
+        && (
+        (
+          request.resource.data.status == 'CHANGES_REQUESTED'
+          && request.resource.data.changeFeedback is string
+          && request.resource.data.changeFeedback.size() > 0
+          && request.resource.data.changeFeedback.size() <= 1000
+          && request.resource.data.changesRequestedBy == request.auth.uid
+          && request.resource.data.changesRequestedAt == request.time
+        )
+        || (
+          request.resource.data.status == 'VERIFIED'
+          && request.resource.data.vivaPassed == true
+          && request.resource.data.verifiedBy == request.auth.uid
+          && request.resource.data.verifiedAt == request.time
+          && request.resource.data.endorsedSkills is list
+          && request.resource.data.vivaQuestions is list
+          && request.resource.data.vivaQuestions.size() >= 3
+          && request.resource.data.vivaQuestions[0].passed == true
+          && request.resource.data.vivaQuestions[1].passed == true
+          && request.resource.data.vivaQuestions[2].passed == true
+          && request.resource.data.snapshotHash.matches('^[a-f0-9]{64}$')
+        )
+        );
+      allow create, delete: if false;
+    }
+
+    match /posts/{postId} {
+      allow read: if verifiedActiveUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('.*@chitkara[.]edu[.]in$');
+
+      allow create: if verifiedActiveUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('.*@chitkara[.]edu[.]in$')
+        && request.resource.data.author.uid == request.auth.uid
+        && request.resource.data.author.email == request.auth.token.email;
+
+      allow update: if verifiedActiveUser()
+        && resource.data.author.uid == request.auth.uid
+        && request.resource.data.author.uid == request.auth.uid
+        || (
+          verifiedActiveUser()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoteCount'])
+          && request.resource.data.upvoteCount == resource.data.upvoteCount + 1
+          && !exists(/databases/$(database)/documents/posts/$(postId)/votes/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/posts/$(postId)/votes/$(request.auth.uid))
+        )
+        || (
+          verifiedActiveUser()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoteCount'])
+          && request.resource.data.upvoteCount == resource.data.upvoteCount - 1
+          && exists(/databases/$(database)/documents/posts/$(postId)/votes/$(request.auth.uid))
+          && !existsAfter(/databases/$(database)/documents/posts/$(postId)/votes/$(request.auth.uid))
+        );
+
+      allow delete: if verifiedActiveUser() && resource.data.author.uid == request.auth.uid;
+
+      match /votes/{voterUid} {
+        allow get, list: if verifiedActiveUser() && request.auth.uid == voterUid;
+        allow create: if verifiedActiveUser()
+          && request.auth.uid == voterUid
+          && request.resource.data.uid == voterUid;
+        allow delete: if verifiedActiveUser() && request.auth.uid == voterUid;
+        allow update: if false;
+      }
+    }
+
+    match /messages/{messageId} {
+      allow get, list: if verifiedActiveUser()
+        && (resource.data.senderId == request.auth.uid
+          || resource.data.recipientId == request.auth.uid);
+      allow create: if verifiedActiveUser()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.recipientId is string
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 5000;
+      allow update, delete: if false;
+    }
+
+    match /projectJoinRequests/{requestId} {
+      allow create: if verifiedActiveUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('.*@chitkara[.]edu[.]in$')
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'projectId', 'projectTitle', 'requesterUid', 'note', 'status', 'createdAt'
+        ])
+        && request.resource.data.projectId is string
+        && request.resource.data.projectTitle is string
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 1000
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is timestamp
+        && requestId == request.resource.data.projectId + '_' + request.auth.uid;
+
+      allow get, list: if verifiedActiveUser() && resource.data.requesterUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

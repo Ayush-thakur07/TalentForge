@@ -10,6 +10,13 @@ import BrowseStudents from './assets/Components/Dashboard/BrowseStudents/BrowseS
 import NotificationsPage from './assets/Components/Dashboard/Notifications/NotificationsPage';
 import Login from './assets/Components/Authentication/Login/Login';
 import Signup from './assets/Components/Authentication/Signup/Signup';
+import MentorApply from './assets/Components/Authentication/Signup/MentorApply';
+import MentorPending from './assets/Components/Authentication/MentorPending';
+import MentorQueue from './assets/Components/Dashboard/MentorQueue';
+import ProtectedRoute from './components/ProtectedRoute';
+import RoleWorkspacePlaceholder from './pages/RoleWorkspacePlaceholder';
+import AdminMentors from './pages/AdminMentors';
+import FacultyInvite from './pages/FacultyInvite';
 
 import {
   BrowserRouter,
@@ -32,49 +39,10 @@ import MessagesPage from './assets/Components/Dashboard/Messages/MessagesPage';
 import NotFound from './pages/NotFound';
 import BrowseOpenProjects from './pages/BrowseOpenProjects';
 
-import { UserProvider, useUser } from './context/UserContext';
+import { UserProvider } from './context/UserContext';
 import { MessageProvider } from './context/MessageContext';
 import ThemeProvider from './context/ThemeContext';
-import { useTranslation } from 'react-i18next';
 
-
-function ProtectedRoute({ children }) {
-
-  const { t } = useTranslation();
-  const { currentUser, loading } = useUser();
-
-  // If authentication is still loading,
-  // show a loading screen instead of redirecting.
-  if (loading) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "100vh"
-        }}
-      >
-        <div
-          style={{
-            fontSize: "1.2rem",
-            color: "#4f46e5"
-          }}
-        >
-          {t('common.loading', 'Loading TalentForge...')}
-        </div>
-      </div>
-    );
-  }
-
-  // If a user exists, allow access to the protected page.
-  if (currentUser) {
-    return children;
-  }
-
-  // If no user is logged in, redirect to login.
-  return <Navigate to="/login" replace />;
-}
 
 function AppRoutes() {
 
@@ -119,6 +87,66 @@ function AppRoutes() {
           <Route
             path="/signup"
             element={<Signup />}
+          />
+
+          <Route
+            path="/mentor/apply"
+            element={<MentorApply />}
+          />
+
+          <Route
+            path="/invite/:token"
+            element={<FacultyInvite />}
+          />
+
+          <Route
+            path="/mentor/pending"
+            element={
+              <ProtectedRoute allowedRoles={["MENTOR"]} requiredStatus={null}>
+                <MentorPending />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/mentor/queue"
+            element={
+              <ProtectedRoute allowedRoles={["MENTOR"]} requiredStatus="APPROVED">
+                <MentorQueue />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]} requiredStatus="ACTIVE">
+                <Navigate to="/admin/mentors" replace />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/mentors"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]} requiredStatus="ACTIVE">
+                <AdminMentors />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/recruiter"
+            element={
+              <ProtectedRoute allowedRoles={["RECRUITER"]} requiredStatus="ACTIVE">
+                <RoleWorkspacePlaceholder title="Recruiter workspace" />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/account/unavailable"
+            element={<RoleWorkspacePlaceholder title="Account access unavailable" />}
           />
 
           {/* Dashboard */}

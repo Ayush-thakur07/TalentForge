@@ -5,37 +5,34 @@ function SignupBrand() {
     const { t } = useTranslation();
 
     return (
-        <div className="main">
-            <div className="bg_image">
-                <img
-                    src={`${import.meta.env.BASE_URL}signup-image.png`}
-                    alt=""
-                    className="back_image"
-                />
-            </div>
-
-            <div className="header_logo">
+        <aside className="signup-brand-panel">
+            <div className="signup-brand-logo">
                 <img
                     src={`${import.meta.env.BASE_URL}favicon.svg`}
                     alt="TalentForge logo"
-                    className="signup_logo"
                 />
-
-                <span className="signup_brand_name">
-                    TalentForge
-                </span>
+                <span>TalentForge</span>
             </div>
 
-            <div className="bg_text">
-                <h1>
-                    {t("auth.signupBrandTitle", "More Than Just a College.")}
-                </h1>
-
-                <h3>
-                    {t("auth.signupBrandSubtitle", "Join a trusted community where students learn, collaborate, exchange and grow together.")}
-                </h3>
+            <div className="signup-brand-copy">
+                <p className="mentor-eyebrow">BUILD · VERIFY · GROW</p>
+                <h1>{t("auth.signupBrandTitle", "Turn your work into proof.")}</h1>
+                <p>{t("auth.signupBrandSubtitle", "Students build real projects. Faculty mentors verify the work. Recruiters discover skills with evidence.")}</p>
             </div>
-        </div>
+
+            <div className="signup-brand-evidence">
+                <div className="signup-evidence-topline">
+                    <span><i className="bi bi-patch-check-fill" aria-hidden="true" /> Verified Proof Dossier</span>
+                    <b>VIVA PASSED</b>
+                </div>
+                <h2>Distributed Queue Engine</h2>
+                <div className="signup-evidence-tags"><span>React</span><span>MySQL</span><span>Backend</span></div>
+                <div className="signup-evidence-meter"><span>GitHub contribution split</span><b>48 commits</b></div>
+                <div className="signup-evidence-track"><span /></div>
+                <div className="signup-evidence-footer">Mentor verified <span>·</span> Repository evidence <span>·</span> Team project</div>
+            </div>
+            <p className="signup-brand-footnote"><i className="bi bi-shield-check" aria-hidden="true" /> Your role and access are verified from your TalentForge account record.</p>
+        </aside>
     );
 }
 

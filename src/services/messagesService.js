@@ -4,7 +4,8 @@ import {
     onSnapshot,
     query,
     orderBy,
-    serverTimestamp
+    serverTimestamp,
+    where
 } from "firebase/firestore";
 import { db, auth } from "../config/firebase";
 
@@ -47,33 +48,48 @@ export function subscribeToFirestoreMessages(onMessages, onError) {
 
     try {
         const messagesCollection = collection(db, MESSAGES_COLLECTION_NAME);
-        const q = query(messagesCollection, orderBy("createdAt", "asc"));
-
-        const unsubscribe = onSnapshot(
-            q,
-            (snapshot) => {
-                const list = [];
-                snapshot.forEach((doc) => {
-                    const data = doc.data();
-                    list.push({
-                        id: doc.id,
-                        ...data,
-                        timestamp: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : (data.timestamp || new Date().toISOString())
-                    });
-                });
-                if (typeof onMessages === "function") {
-                    onMessages(list);
-                }
-            },
-            (error) => {
-                console.warn("Firestore messages subscription warning:", error?.message || error);
-                if (typeof onError === "function") {
-                    onError(error);
-                }
-            }
+        const bySender = query(
+            messagesCollection,
+            where("senderId", "==", user.uid),
+            orderBy("createdAt", "asc"),
         );
+        const byRecipient = query(
+            messagesCollection,
+            where("recipientId", "==", user.uid),
+            orderBy("createdAt", "asc"),
+        );
+        const messagesById = new Map();
+        const publish = (snapshot) => {
+            snapshot.forEach((document) => {
+                const data = document.data();
+                messagesById.set(document.id, {
+                    id: document.id,
+                    ...data,
+                    timestamp: data.createdAt?.toDate
+                        ? data.createdAt.toDate().toISOString()
+                        : (data.timestamp || new Date().toISOString()),
+                });
+            });
+            if (typeof onMessages === "function") {
+                onMessages(
+                    Array.from(messagesById.values())
+                        .sort((left, right) => left.timestamp.localeCompare(right.timestamp)),
+                );
+            }
+        };
+        const handleError = (error) => {
+            console.warn("Firestore messages subscription warning:", error?.message || error);
+            if (typeof onError === "function") {
+                onError(error);
+            }
+        };
+        const unsubscribeSender = onSnapshot(bySender, publish, handleError);
+        const unsubscribeRecipient = onSnapshot(byRecipient, publish, handleError);
 
-        return unsubscribe;
+        return () => {
+            unsubscribeSender();
+            unsubscribeRecipient();
+        };
     } catch (error) {
         console.warn("Failed to subscribe to Firestore messages:", error);
         return () => {};

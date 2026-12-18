@@ -9,7 +9,8 @@ import { auth } from "../../../../config/firebase";
 import "./Signup.css";
 import { useUser } from "../../../../context/UserContext";
 import { useTranslation } from "react-i18next";
-import LanguageSelector from "../../../../components/LanguageSelector";
+import SignupRoleSwitch from "./SignupRoleSwitch";
+import { ensureLegacyStudentAccount } from "../../../../services/accountService";
 
 function SignupForm() {
   const { t } = useTranslation();
@@ -25,6 +26,10 @@ function SignupForm() {
   const { setCurrentUser } = useUser();
 
   const chitkaraEmailPattern = /^[a-z]+[0-9]{4}\.[a-z]+(23|24|25|26)@chitkara\.edu\.in$/;
+  const signupNotice = t(
+    "auth.signupNextStep",
+    "If this address is eligible, check its inbox for next steps.",
+  );
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -49,6 +54,8 @@ function SignupForm() {
 
     if (loading) return;
 
+    let createdUser = null;
+    let verificationSent = false;
     try {
       setLoading(true);
 
@@ -57,27 +64,44 @@ function SignupForm() {
         cleanEmail,
         password
       );
+      createdUser = result.user;
 
-      await sendEmailVerification(result.user);
+      await ensureLegacyStudentAccount(createdUser);
+      await sendEmailVerification(createdUser);
+      verificationSent = true;
 
       setCurrentUser(null);
       await signOut(auth);
 
-      navigate("/login", {
-        replace: true,
-        state: {
-          message: t("auth.accountCreatedNotice", "Account created! Check your college inbox and click the verification link before logging in."),
-        },
-      });
+      navigate("/login", { replace: true, state: { message: signupNotice } });
 
     } catch (err) {
+      if (createdUser) {
+        setCurrentUser(null);
+        try {
+          await signOut(auth);
+        } catch (signOutError) {
+          console.error("Failed to clear unverified signup session:", signOutError);
+        }
+        if (verificationSent) {
+          navigate("/login", { replace: true, state: { message: signupNotice } });
+        } else {
+          setError(t(
+            "auth.errorAccountSetup",
+            "We could not finish account setup. You can try logging in again.",
+          ));
+        }
+        return;
+      }
+
       const code = err?.code || "";
       if (code.includes("email-already-in-use")) {
-        setError(t("auth.errorEmailInUse", "This email is already registered. Try logging in instead."));
+        navigate("/login", { replace: true, state: { message: signupNotice } });
+        return;
       } else if (code.includes("weak-password")) {
         setError(t("auth.errorWeakPassword", "Password is too weak. Use at least 6 characters."));
       } else {
-        setError(err?.message || t("auth.errorGeneral", "Signup failed. Please try again."));
+        setError(t("auth.errorGeneral", "Unable to create the account. Please try again."));
       }
     } finally {
       setLoading(false);
@@ -86,24 +110,23 @@ function SignupForm() {
 
   return (
     <form className="signup-form" onSubmit={handleSubmit}>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}>
-        <LanguageSelector />
-      </div>
-
+      <SignupRoleSwitch active="student" />
       <h2>{t("auth.createAccount", "Create Account")}</h2>
       <p>{t("auth.signupSubtitle", "Sign up to get started with TalentForge")}</p>
 
       {error && (
-        <div className="signup-error" role="alert">
+        <div id="signup-error" className="signup-error" role="alert">
           <i className="bi bi-exclamation-circle-fill"></i>
           <span>{error}</span>
         </div>
       )}
 
-      <label>{t("auth.emailLabel", "Email Address")}</label>
+      <label htmlFor="signup-email">{t("auth.emailLabel", "Email Address")}</label>
       <input
+        id="signup-email"
         name="email"
         type="email"
+        autoComplete="email"
         placeholder={t("auth.emailPlaceholder", "Enter your college email")}
         value={email}
         onChange={(e) => {
@@ -113,9 +136,12 @@ function SignupForm() {
         }}
         required
         pattern="[A-Za-z0-9._%+-]+@chitkara[.]edu[.]in"
+        disabled={loading}
+        aria-invalid={Boolean(emailError)}
+        aria-describedby={emailError ? "signup-email-error" : undefined}
       />
       {emailError && (
-        <div className="signup-error" role="alert">
+        <div id="signup-email-error" className="signup-error" role="alert">
           <i className="bi bi-exclamation-circle-fill"></i>
           <span>{emailError}</span>
         </div>
@@ -129,6 +155,7 @@ function SignupForm() {
             id="password"
             name="password"
             type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
             placeholder={t("auth.createPasswordPlaceholder", "Create a password")}
             value={password}
             onChange={(e) => {
@@ -137,10 +164,13 @@ function SignupForm() {
             }}
             required
             minLength={6}
+            disabled={loading}
+            aria-describedby={error ? "signup-error" : undefined}
           />
           <button
             type="button"
             className="password-eye"
+            disabled={loading}
             onClick={() => setShowPassword(!showPassword)}
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
@@ -163,6 +193,7 @@ function SignupForm() {
             id="confirmPassword"
             name="confirmPassword"
             type={showConfirmPassword ? "text" : "password"}
+            autoComplete="new-password"
             placeholder={t("auth.confirmPasswordPlaceholder", "Confirm your password")}
             value={confirmPassword}
             onChange={(e) => {
@@ -171,10 +202,13 @@ function SignupForm() {
             }}
             required
             minLength={6}
+            disabled={loading}
+            aria-describedby={error ? "signup-error" : undefined}
           />
           <button
             type="button"
             className="password-eye"
+            disabled={loading}
             onClick={() =>
               setShowConfirmPassword(!showConfirmPassword)
             }
@@ -201,7 +235,7 @@ function SignupForm() {
 
       <p className="signup-login">
         {t("auth.alreadyHaveAccount", "Already have an account?")}{" "}
-        <button type="button" onClick={() => navigate("/login")}>
+        <button type="button" disabled={loading} onClick={() => navigate("/login")}>
           {t("auth.logInLink", "Log in")}
         </button>
       </p>
