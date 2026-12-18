@@ -46,10 +46,18 @@ describe("githubForensicsService", () => {
     })).toThrow("No valid GitHub repository URL");
   });
 
-  test("fetchGitHubForensicReport fetches live repo, commits, languages, package.json, and tree without fallback", async () => {
+  test("fetchGitHubForensicReport fetches live repo, commits, languages, package.json, tree, and documentation.md without fallback", async () => {
     const pkgBase64 = Buffer.from(JSON.stringify({
       dependencies: { react: "^19.0.0", firebase: "^12.0.0" },
     })).toString("base64");
+    const docBase64 = Buffer.from([
+      "# Campus Wallet Docs",
+      "",
+      "## Architecture",
+      "Uses React and Firebase for offline-ready campus payments.",
+      "- NFC token sync",
+      "- Role-based security rules",
+    ].join("\n")).toString("base64");
 
     global.fetch = jest.fn(async (url) => {
       if (url.endsWith("/repos/aisha/campus-wallet")) {
@@ -100,6 +108,17 @@ describe("githubForensicsService", () => {
           json: async () => ({ content: pkgBase64 }),
         };
       }
+      if (url.endsWith("/contents/documentation.md")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            path: "documentation.md",
+            html_url: "https://github.com/aisha/campus-wallet/blob/main/documentation.md",
+            content: docBase64,
+          }),
+        };
+      }
       if (url.includes("/git/trees/")) {
         return {
           ok: true,
@@ -107,6 +126,7 @@ describe("githubForensicsService", () => {
           json: async () => ({
             tree: [
               { type: "blob", path: "package.json" },
+              { type: "blob", path: "documentation.md" },
               { type: "blob", path: "src/App.jsx" },
               { type: "blob", path: "src/App.test.jsx" },
               { type: "blob", path: ".github/workflows/ci.yml" },
@@ -126,15 +146,19 @@ describe("githubForensicsService", () => {
     expect(report.repo.fullName).toBe("aisha/campus-wallet");
     expect(report.commits.activeDays).toBe(3);
     expect(report.commits.aiDumpRisk).toBe("LOW");
-    expect(report.commits.studentCommitShare).toEqual({
-      percentage: 100,
-      count: 3,
-      author: "aishakhan",
-    });
+    expect(report.commits.contributors[0].profileUrl).toBe("https://github.com/aishakhan");
     expect(report.stackVerification.matched).toEqual(["React", "Firebase"]);
     expect(report.stackVerification.unmatched).toEqual(["Rust"]);
     expect(report.tree.testFileCount).toBe(1);
     expect(report.tree.hasCiWorkflow).toBe(true);
+    expect(report.tree.keyFiles).toBeUndefined();
+    expect(report.documentation.found).toBe(true);
+    expect(report.documentation.title).toBe("Campus Wallet Docs");
+    expect(report.documentation.sections[0].heading).toBe("Architecture");
+    expect(report.documentation.sections[0].items).toEqual([
+      "NFC token sync",
+      "Role-based security rules",
+    ]);
   });
 
   test("fetchGitHubForensicReport throws real error on 404 with zero fallback", async () => {

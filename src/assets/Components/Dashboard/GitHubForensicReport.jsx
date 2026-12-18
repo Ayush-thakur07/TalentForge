@@ -14,6 +14,10 @@ function riskClass(risk) {
   return "is-high";
 }
 
+function contributorKeyOf(contributor) {
+  return contributor.login ? `login:${contributor.login.toLowerCase()}` : `name:${contributor.name.toLowerCase()}`;
+}
+
 function GitHubForensicReport({
   project,
   repoUrl,
@@ -25,9 +29,11 @@ function GitHubForensicReport({
     error: "",
     report: null,
   });
+  const [selectedContributorKey, setSelectedContributorKey] = useState("");
 
   const loadReport = useCallback(async (signal) => {
     setState({ loading: true, error: "", report: null });
+    setSelectedContributorKey("");
     try {
       const report = await fetchGitHubForensicReport({
         project,
@@ -37,6 +43,10 @@ function GitHubForensicReport({
         signal,
       });
       if (!signal?.aborted) {
+        const defaultContributor = report.commits.contributors.find((entry) => entry.isStudentMatch)
+          || report.commits.contributors[0]
+          || null;
+        setSelectedContributorKey(defaultContributor ? contributorKeyOf(defaultContributor) : "");
         setState({ loading: false, error: "", report });
       }
     } catch (error) {
@@ -60,6 +70,22 @@ function GitHubForensicReport({
     };
   }, [loadReport]);
 
+  const contributors = state.report?.commits?.contributors || [];
+  const activeContributor = contributors.find(
+    (entry) => contributorKeyOf(entry) === selectedContributorKey,
+  ) || contributors[0] || null;
+
+  function handleContributorClick(contributor) {
+    const key = contributorKeyOf(contributor);
+    if (selectedContributorKey === key) {
+      if (contributor.profileUrl) {
+        window.open(contributor.profileUrl, "_blank", "noopener,noreferrer");
+      }
+      return;
+    }
+    setSelectedContributorKey(key);
+  }
+
   return (
     <section className="gh-forensic-card" aria-label="Automated GitHub Forensic Report">
       <header className="gh-forensic-header">
@@ -82,7 +108,7 @@ function GitHubForensicReport({
       {state.loading && (
         <div className="gh-forensic-status" role="status">
           <span className="gh-spinner" aria-hidden="true" />
-          <span>Fetching live commits, languages, and dependencies from GitHub...</span>
+          <span>Fetching live commits, languages, dependencies, and documentation.md from GitHub...</span>
         </div>
       )}
 
@@ -124,22 +150,14 @@ function GitHubForensicReport({
 
             <article className="gh-metric-box">
               <span className="gh-metric-label">Commit Share</span>
-              {state.report.commits.studentCommitShare ? (
+              {activeContributor ? (
                 <>
                   <strong>
-                    {state.report.commits.studentCommitShare.percentage}% by {state.report.commits.studentCommitShare.author}
+                    {activeContributor.percentage}% by {activeContributor.login || activeContributor.name}
                   </strong>
                   <small>
-                    {state.report.commits.studentCommitShare.count} of {state.report.commits.totalCommitsSampled} sampled commits
-                  </small>
-                </>
-              ) : state.report.commits.contributors.length > 0 ? (
-                <>
-                  <strong>
-                    Top: {state.report.commits.contributors[0].login || state.report.commits.contributors[0].name} ({state.report.commits.contributors[0].percentage}%)
-                  </strong>
-                  <small>
-                    {state.report.commits.totalCommitsSampled} sampled commits across {state.report.commits.contributors.length} author(s)
+                    {activeContributor.count} of {state.report.commits.totalCommitsSampled} sampled commits
+                    {activeContributor.profileUrl ? " · Click pill again to open GitHub" : ""}
                   </small>
                 </>
               ) : (
@@ -177,18 +195,35 @@ function GitHubForensicReport({
             </article>
           </div>
 
-          {state.report.commits.contributors.length > 0 && (
+          {contributors.length > 0 && (
             <div className="gh-subsection">
-              <span className="gh-subsection-label">Contributors (live commit sample)</span>
-              <div className="gh-pill-list">
-                {state.report.commits.contributors.slice(0, 5).map((contributor) => (
-                  <span
-                    key={contributor.login || contributor.name}
-                    className={`gh-pill ${contributor.isStudentMatch ? "is-highlight" : ""}`}
-                  >
-                    {contributor.login || contributor.name}: {contributor.count} ({contributor.percentage}%)
-                  </span>
-                ))}
+              <span className="gh-subsection-label">
+                Contributors (click to inspect share, click again to open GitHub profile)
+              </span>
+              <div className="gh-pill-list" role="group" aria-label="Repository contributors">
+                {contributors.map((contributor) => {
+                  const key = contributorKeyOf(contributor);
+                  const isSelected = key === (activeContributor ? contributorKeyOf(activeContributor) : "");
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`gh-pill gh-contributor-button ${isSelected ? "is-selected" : ""}`}
+                      aria-pressed={isSelected}
+                      title={
+                        isSelected && contributor.profileUrl
+                          ? `Click again to open ${contributor.login} on GitHub`
+                          : `Select ${contributor.login || contributor.name}`
+                      }
+                      onClick={() => handleContributorClick(contributor)}
+                    >
+                      <span>{contributor.login || contributor.name}: {contributor.count} ({contributor.percentage}%)</span>
+                      {isSelected && contributor.profileUrl && (
+                        <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -206,19 +241,57 @@ function GitHubForensicReport({
             </div>
           )}
 
-          {state.report.tree.keyFiles.length > 0 && (
-            <div className="gh-subsection">
-              <span className="gh-subsection-label">Spot-check core files</span>
-              <div className="gh-file-links">
-                {state.report.tree.keyFiles.map((file) => (
-                  <a key={file.path} href={file.url} target="_blank" rel="noreferrer">
-                    <i className="bi bi-file-earmark-code" aria-hidden="true" />
-                    {file.path}
-                  </a>
-                ))}
+          <div className="gh-doc-card" aria-label="Project documentation">
+            <div className="gh-doc-header">
+              <div>
+                <span className="gh-subsection-label">Project Documentation (documentation.md)</span>
+                {state.report.documentation?.found && (
+                  <strong className="gh-doc-title">
+                    {state.report.documentation.title || state.report.documentation.path}
+                  </strong>
+                )}
               </div>
+              {state.report.documentation?.found && (
+                <div className="gh-doc-meta">
+                  <span>{state.report.documentation.wordCount} words</span>
+                  {state.report.documentation.htmlUrl && (
+                    <a href={state.report.documentation.htmlUrl} target="_blank" rel="noreferrer">
+                      View raw
+                      <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
-          )}
+
+            {state.report.documentation?.found ? (
+              <div className="gh-doc-sections">
+                {state.report.documentation.sections.length > 0 ? (
+                  state.report.documentation.sections.map((section, index) => (
+                    <article key={`${section.heading}-${index}`} className="gh-doc-section">
+                      <h4>{section.heading}</h4>
+                      {section.paragraphs.map((paragraph, pIndex) => (
+                        <p key={pIndex}>{paragraph}</p>
+                      ))}
+                      {section.items.length > 0 && (
+                        <ul>
+                          {section.items.map((item, iIndex) => (
+                            <li key={iIndex}>{item}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  ))
+                ) : (
+                  <p className="gh-doc-empty">documentation.md is present but contains no readable sections.</p>
+                )}
+              </div>
+            ) : (
+              <p className="gh-doc-missing" role="note">
+                No <code>documentation.md</code> file was found in this repository.
+              </p>
+            )}
+          </div>
 
           <footer className="gh-forensic-footer">
             <a href={state.report.repo.htmlUrl} target="_blank" rel="noreferrer">

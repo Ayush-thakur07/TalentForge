@@ -93,15 +93,86 @@ async function fetchGitHubJson(path, { signal, allow404 = false, allow409 = fals
   return response.json();
 }
 
-function decodeBase64Json(base64Content) {
-  if (!base64Content) return null;
+function decodeBase64Utf8(base64Content) {
+  if (!base64Content) return "";
   try {
     const normalized = base64Content.replace(/\s+/g, "");
-    const decoded = atob(normalized);
+    const binary = atob(normalized);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder("utf-8").decode(bytes);
+  } catch {
+    return "";
+  }
+}
+
+function decodeBase64Json(base64Content) {
+  const decoded = decodeBase64Utf8(base64Content);
+  if (!decoded) return null;
+  try {
     return JSON.parse(decoded);
   } catch {
     return null;
   }
+}
+
+function parseDocumentationMarkdown(markdownText) {
+  const text = String(markdownText || "").replace(/\r\n/g, "\n").trim();
+  if (!text) {
+    return { title: "", summary: "", sections: [], wordCount: 0 };
+  }
+
+  const lines = text.split("\n");
+  let title = "";
+  const sections = [];
+  let currentHeading = "Overview";
+  let currentLines = [];
+
+  const flushSection = () => {
+    const rawBody = currentLines.join("\n").trim();
+    if (!rawBody) return;
+    const items = [];
+    const paragraphs = [];
+    for (const line of rawBody.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed || /^```/.test(trimmed)) continue;
+      if (/^[-*+]\s+/.test(trimmed)) {
+        items.push(trimmed.replace(/^[-*+]\s+/, "").replace(/`([^`]+)`/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1"));
+      } else {
+        paragraphs.push(trimmed.replace(/`([^`]+)`/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1"));
+      }
+    }
+    if (paragraphs.length > 0 || items.length > 0) {
+      sections.push({
+        heading: currentHeading,
+        paragraphs,
+        items,
+      });
+    }
+  };
+
+  for (const line of lines) {
+    const h1Match = line.match(/^#\s+(.+)$/);
+    if (h1Match && !title) {
+      title = h1Match[1].trim();
+      continue;
+    }
+    const subHeadingMatch = line.match(/^#{2,3}\s+(.+)$/);
+    if (subHeadingMatch) {
+      flushSection();
+      currentHeading = subHeadingMatch[1].trim();
+      currentLines = [];
+      continue;
+    }
+    currentLines.push(line);
+  }
+  flushSection();
+
+  const wordCount = text.split(/\s+/).filter(Boolean).length;
+  return {
+    title,
+    sections,
+    wordCount,
+  };
 }
 
 function matchesStudentAuthor(authorName, authorLogin, studentName) {
@@ -187,6 +258,7 @@ function analyzeCommits(commits, studentName) {
     .map((entry) => ({
       ...entry,
       percentage: Math.round((entry.count / totalCommits) * 100),
+      profileUrl: entry.login ? `https://github.com/${encodeURIComponent(entry.login)}` : null,
     }));
 
   const matchedStudent = contributors.find((entry) => entry.isStudentMatch);
@@ -223,7 +295,7 @@ function analyzeLanguages(languageBytes) {
     }));
 }
 
-function analyzeTree(treePayload, repoHtmlUrl, defaultBranch) {
+function analyzeTree(treePayload) {
   const tree = Array.isArray(treePayload?.tree) ? treePayload.tree : [];
   const blobs = tree.filter((item) => item.type === "blob" && item.path);
 
@@ -233,25 +305,14 @@ function analyzeTree(treePayload, repoHtmlUrl, defaultBranch) {
   const hasCiWorkflow = blobs.some((item) => item.path.startsWith(".github/workflows/"));
   const hasEnvExample = blobs.some((item) => /(^|\/)\.env\.example$/i.test(item.path));
 
-  const priorityFiles = blobs
-    .filter((item) => (
-      item.path === "package.json"
-      || item.path === "requirements.txt"
-      || item.path === "firestore.rules"
-      || /^(src|app|server|api)\/.+\.(js|jsx|ts|tsx|py|dart)$/i.test(item.path)
-    ))
-    .slice(0, 4)
-    .map((item) => ({
-      path: item.path,
-      url: `${repoHtmlUrl}/blob/${encodeURIComponent(defaultBranch || "main")}/${item.path}`,
-    }));
+  const docBlob = blobs.find((item) => /(^|\/)documentation\.md$/i.test(item.path)) || null;
 
   return {
     totalFiles: blobs.length,
     testFileCount: testFiles.length,
     hasCiWorkflow,
     hasEnvExample,
-    keyFiles: priorityFiles,
+    documentationPath: docBlob ? docBlob.path : null,
   };
 }
 
@@ -314,12 +375,38 @@ export async function fetchGitHubForensicReport({
   const commitAnalysis = analyzeCommits(commits, studentName || project?.studentName);
   const languages = analyzeLanguages(languagesRaw);
   const packageJson = decodeBase64Json(packageFile?.content);
-  const treeAnalysis = analyzeTree(treePayload, resolved.htmlUrl, defaultBranch);
+  const treeAnalysis = analyzeTree(treePayload);
   const stackVerification = verifyClaimedStack(
     claimedTechnologies || project?.technologies || project?.skillTags,
     languages,
     packageJson,
   );
+
+  const docPath = treeAnalysis.documentationPath || "documentation.md";
+  const docFile = await fetchGitHubJson(
+    `/repos/${resolved.owner}/${resolved.repo}/contents/${docPath.split("/").map(encodeURIComponent).join("/")}`,
+    { signal, allow404: true },
+  );
+
+  let documentation = {
+    found: false,
+    path: null,
+    htmlUrl: null,
+    title: "",
+    sections: [],
+    wordCount: 0,
+  };
+
+  if (docFile?.content) {
+    const markdownText = decodeBase64Utf8(docFile.content);
+    const parsedDoc = parseDocumentationMarkdown(markdownText);
+    documentation = {
+      found: true,
+      path: docFile.path || docPath,
+      htmlUrl: docFile.html_url || `${resolved.htmlUrl}/blob/${encodeURIComponent(defaultBranch)}/${docPath}`,
+      ...parsedDoc,
+    };
+  }
 
   return {
     repo: {
@@ -338,6 +425,7 @@ export async function fetchGitHubForensicReport({
     languages,
     tree: treeAnalysis,
     stackVerification,
+    documentation,
     fetchedAt: new Date().toISOString(),
   };
 }

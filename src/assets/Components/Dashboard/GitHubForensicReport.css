@@ -202,8 +202,7 @@
   font-weight: 600;
 }
 
-.gh-pill-list,
-.gh-file-links {
+.gh-pill-list {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -218,27 +217,122 @@
   font-size: 11px;
 }
 
-.gh-pill.is-highlight {
-  border-color: rgba(129, 140, 248, 0.45);
-  background: rgba(99, 102, 241, 0.18);
-  color: #E0E7FF;
-}
-
-.gh-file-links a {
+.gh-contributor-button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
-  border-radius: 7px;
-  border: 1px solid rgba(129, 140, 248, 0.25);
-  background: rgba(99, 102, 241, 0.1);
-  color: #C7D2FE;
-  font-size: 11px;
-  text-decoration: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.gh-file-links a:hover {
-  background: rgba(99, 102, 241, 0.2);
+.gh-contributor-button:hover {
+  border-color: rgba(129, 140, 248, 0.55);
+  color: #F3F4F6;
+}
+
+.gh-contributor-button.is-selected {
+  border-color: rgba(129, 140, 248, 0.65);
+  background: rgba(99, 102, 241, 0.22);
+  color: #E0E7FF;
+  font-weight: 600;
+}
+
+.gh-doc-card {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 17, 21, 0.72);
+}
+
+.gh-doc-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.gh-doc-title {
+  display: block;
+  color: #F3F4F6;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gh-doc-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  color: #9CA3AF;
+  font-size: 11px;
+}
+
+.gh-doc-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #A5B4FC;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.gh-doc-meta a:hover {
+  text-decoration: underline;
+}
+
+.gh-doc-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.gh-doc-section {
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.gh-doc-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.gh-doc-section h4 {
+  margin: 0 0 4px;
+  color: #C7D2FE;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gh-doc-section p {
+  margin: 0 0 4px;
+  color: #D1D5DB;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gh-doc-section ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  color: #D1D5DB;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gh-doc-missing,
+.gh-doc-empty {
+  margin: 0;
+  color: #9CA3AF;
+  font-size: 12px;
+}
+
+.gh-doc-missing code {
+  color: #C7D2FE;
 }
 
 .gh-forensic-footer {
