@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import ProfileHeader from "./ProfileHeader";
 import ProfileStats from "./ProfileStats";
 import ProfileTabs from "./ProfileTabs";
@@ -12,6 +12,7 @@ import PostsSection from "./PostsSection";
 import EditProfileModal from "./EditProfileModal";
 import "./Profile.css";
 import { useUser } from "../../../context/UserContext";
+import { syncStudentProfileProjects } from "../../../services/studentProfileProjectService";
 function Profile() {
     const { currentUser: user, updateCurrentUser } = useUser();
     const [activeTab, setActiveTab] = useState("Overview");
@@ -54,6 +55,7 @@ function Profile() {
         }
     });
 
+    const [projectsOwnerKey, setProjectsOwnerKey] = useState(userKey);
     const [projects, setProjects] = useState(() => {
         const savedProjects = localStorage.getItem(projectsStorageKey);
 
@@ -62,7 +64,8 @@ function Profile() {
         }
 
         try {
-            return JSON.parse(savedProjects);
+            const parsedProjects = JSON.parse(savedProjects);
+            return Array.isArray(parsedProjects) ? parsedProjects : [];
         } catch {
             return [];
         }
@@ -161,8 +164,34 @@ useEffect(() => {
 }, [posts, userKey]);
 
     const [isEditing, setIsEditing] = useState(false);
+    const [projectSyncNotice, setProjectSyncNotice] = useState(null);
+    const projectSyncQueue = useRef(Promise.resolve());
     const [skillsInput, setSkillsInput] = useState("");
     const [interestsInput, setInterestsInput] = useState("");
+
+    useEffect(() => {
+        if (projectsOwnerKey === userKey) {
+            return undefined;
+        }
+
+        let nextProjects = [];
+        try {
+            const savedProjects = localStorage.getItem(projectsStorageKey);
+            const parsedProjects = savedProjects ? JSON.parse(savedProjects) : [];
+            nextProjects = Array.isArray(parsedProjects) ? parsedProjects : [];
+        } catch (error) {
+            console.error("Failed to load profile projects from localStorage:", error);
+        }
+        let active = true;
+        queueMicrotask(() => {
+            if (!active) return;
+            setProjects(nextProjects);
+            setProjectsOwnerKey(userKey);
+        });
+        return () => {
+            active = false;
+        };
+    }, [projectsOwnerKey, projectsStorageKey, userKey]);
 
     useEffect(() => {
         try {
@@ -176,6 +205,9 @@ useEffect(() => {
     }, [profile, profileStorageKey]);
 
     useEffect(() => {
+        if (projectsOwnerKey !== userKey) {
+            return;
+        }
         try {
             localStorage.setItem(
                 projectsStorageKey,
@@ -184,7 +216,48 @@ useEffect(() => {
         } catch (e) {
             console.error("Failed to save projects to localStorage:", e);
         }
-    }, [projects, projectsStorageKey]);
+    }, [projects, projectsOwnerKey, projectsStorageKey, userKey]);
+
+    useEffect(() => {
+        if (
+            projectsOwnerKey !== userKey
+            || !user?.uid
+            || String(user.role || "").toUpperCase() !== "STUDENT"
+            || String(user.status || "").toUpperCase() !== "ACTIVE"
+        ) {
+            return undefined;
+        }
+
+        let active = true;
+        projectSyncQueue.current = projectSyncQueue.current
+            .catch(() => undefined)
+            .then(() => syncStudentProfileProjects(user, projects))
+            .then(() => {
+                if (active) {
+                    setProjectSyncNotice({
+                        type: "success",
+                        message: "Profile projects are synced and available to approved mentors in your institution.",
+                    });
+                }
+            })
+            .catch((syncError) => {
+                console.error("Failed to sync student profile projects:", syncError);
+                if (active) {
+                    const permissionDenied = syncError.code === "permission-denied"
+                        || /missing or insufficient permissions/i.test(syncError.message || "");
+                    setProjectSyncNotice({
+                        type: "error",
+                        message: permissionDenied
+                            ? "Firestore denied project sync. Deploy the updated firestore.rules and verify this student account is active and email-verified."
+                            : syncError.message || "Profile projects could not be synced with mentors.",
+                    });
+                }
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [projects, projectsOwnerKey, user, userKey]);
 
     useEffect(() => {
         localStorage.setItem(
@@ -424,6 +497,14 @@ function handleDeleteConnection(id) {
 
     return (
         <div className="profile-page">
+            {projectSyncNotice && (
+                <p
+                    className={`profile-project-sync-notice is-${projectSyncNotice.type}`}
+                    role={projectSyncNotice.type === "error" ? "alert" : "status"}
+                >
+                    {projectSyncNotice.message}
+                </p>
+            )}
             <ProfileHeader
                 user={user}
                 profile={profile}

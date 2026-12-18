@@ -10,6 +10,10 @@ import {
   verifySubmission,
 } from "../../../services/mentorWorkspaceService";
 import {
+  saveStudentProfileProjectEvaluation,
+  subscribeStudentProfileProjects,
+} from "../../../services/studentProfileProjectService";
+import {
   createEvaluationCsv,
   normalizeEvaluationRows,
   shouldRequirePeerCheck,
@@ -31,6 +35,7 @@ import "./MentorWorkspaceStep1.css";
 import "./MentorWorkspaceStep2.css";
 import "./MentorWorkspaceStep3.css";
 import MentorEvaluationDrawer from "./MentorEvaluationDrawer";
+import MentorProfileProjects from "./MentorProfileProjects";
 import MentorSessionLinkModal from "./MentorSessionLinkModal";
 import {
   ProgressAndGapsPage,
@@ -41,6 +46,7 @@ import {
 
 const workspaceNavigation = [
   { key: "overview", label: "Overview", icon: "bi-grid-1x2" },
+  { key: "profile-projects", label: "Profile Projects", icon: "bi-folder2-open" },
   { key: "assessments", label: "Assessments", icon: "bi-clipboard2-check" },
   { key: "sessions", label: "Sessions & Links", icon: "bi-calendar-event" },
   { key: "progress", label: "Progress & Gaps", icon: "bi-graph-up" },
@@ -58,6 +64,10 @@ const statusFilters = [
 ];
 
 const workspaceViews = {
+  "profile-projects": {
+    title: "Profile Projects",
+    subtitle: "Browse and evaluate projects students have added to their Profiles.",
+  },
   sessions: {
     title: "Sessions & Links",
     subtitle: "Reusable links and upcoming mentoring sessions.",
@@ -112,6 +122,13 @@ function MentorQueue() {
   const navigate = useNavigate();
   const { currentUser, setCurrentUser } = useUser();
   const [firestoreProjects, setFirestoreProjects] = useState([]);
+  const [profileProjectState, setProfileProjectState] = useState({
+    uid: "",
+    projects: [],
+    loading: true,
+    error: "",
+  });
+  const [profileProjectSaving, setProfileProjectSaving] = useState(false);
   const [demoProjects, setDemoProjects] = useState([]);
   const [demoMode, setDemoMode] = useState(false);
   const [evaluationOverrides, setEvaluationOverrides] = useState({});
@@ -137,6 +154,14 @@ function MentorQueue() {
   const [toastMessage, setToastMessage] = useState("");
 
   const projects = demoMode ? demoProjects : firestoreProjects;
+  const profileProjects = profileProjectState.uid === currentUser?.uid
+    ? profileProjectState.projects
+    : [];
+  const profileProjectsLoading = Boolean(currentUser?.uid)
+    && (profileProjectState.uid !== currentUser.uid || profileProjectState.loading);
+  const profileProjectsError = profileProjectState.uid === currentUser?.uid
+    ? profileProjectState.error
+    : "";
 
   useEffect(() => {
     document.title = "Mentor Workspace | TalentForge";
@@ -179,6 +204,43 @@ function MentorQueue() {
       },
     );
     return unsubscribe;
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser?.uid) return undefined;
+    try {
+      return subscribeStudentProfileProjects(
+        currentUser,
+        (rows) => {
+          setProfileProjectState({
+            uid: currentUser.uid,
+            projects: rows,
+            loading: false,
+            error: "",
+          });
+        },
+        (loadError) => {
+          console.error("Could not load student profile projects:", loadError);
+          setProfileProjectState({
+            uid: currentUser.uid,
+            projects: [],
+            loading: false,
+            error: "Student profile projects could not be loaded. Check your connection and Firestore access.",
+          });
+        },
+      );
+    } catch (loadError) {
+      console.error("Could not subscribe to student profile projects:", loadError);
+      queueMicrotask(() => {
+        setProfileProjectState({
+          uid: currentUser.uid,
+          projects: [],
+          loading: false,
+          error: "Student profile projects could not be loaded. Check your mentor access and Firestore rules.",
+        });
+      });
+      return undefined;
+    }
   }, [currentUser]);
 
   useEffect(() => {
@@ -272,6 +334,37 @@ function MentorQueue() {
     setSelectedEvaluationId("");
     setEvaluationDraft(null);
     setDrawerError("");
+  }
+
+  async function handleSaveProfileProjectEvaluation(project, evaluation) {
+    setProfileProjectSaving(true);
+    setError("");
+    try {
+      const savedEvaluation = await saveStudentProfileProjectEvaluation(
+        currentUser,
+        project,
+        evaluation,
+      );
+      setProfileProjectState((current) => current.uid !== currentUser.uid
+        ? current
+        : {
+          ...current,
+          projects: current.projects.map((item) => (
+            item.documentId === project.documentId
+              ? { ...item, evaluation: savedEvaluation }
+              : item
+          )),
+        });
+      setToastMessage("Profile project evaluation saved.");
+      window.setTimeout(() => setToastMessage(""), 4000);
+      return savedEvaluation;
+    } catch (saveError) {
+      console.error("Could not save profile project evaluation:", saveError);
+      setError(saveError.message || "The profile project evaluation could not be saved.");
+      throw saveError;
+    } finally {
+      setProfileProjectSaving(false);
+    }
   }
 
   function commitPlanningData(nextData) {
@@ -924,6 +1017,14 @@ function MentorQueue() {
                 </div>
               )}
             </>
+          ) : activeSection === "profile-projects" ? (
+            <MentorProfileProjects
+              projects={profileProjects}
+              loading={profileProjectsLoading}
+              error={profileProjectsError}
+              saving={profileProjectSaving}
+              onSave={handleSaveProfileProjectEvaluation}
+            />
           ) : activeSection === "sessions" ? (
             <SessionsAndLinksPage
               links={sessionLinks}

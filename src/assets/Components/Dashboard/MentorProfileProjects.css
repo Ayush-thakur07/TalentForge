@@ -1,0 +1,571 @@
+.mentor-profile-projects {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 22px 24px 28px;
+}
+
+.mentor-profile-project-toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.mentor-profile-search,
+.mentor-profile-status-filter {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  background: #191A1E;
+  color: #9296A0;
+}
+
+.mentor-profile-search {
+  min-width: 220px;
+  flex: 1;
+  gap: 9px;
+  padding: 0 12px;
+}
+
+.mentor-profile-search input,
+.mentor-profile-status-filter select {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #E5E7EB;
+  font: inherit;
+  font-size: 12px;
+}
+
+.mentor-profile-search input::placeholder {
+  color: #7F8490;
+}
+
+.mentor-profile-status-filter {
+  min-width: 170px;
+  padding: 0 10px;
+}
+
+.mentor-profile-status-filter select {
+  color-scheme: dark;
+}
+
+.mentor-profile-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+
+.mentor-profile-project-card,
+.mentor-profile-project-summary,
+.mentor-profile-evaluation-form,
+.mentor-profile-history {
+  min-width: 0;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 11px;
+  background: #191A1E;
+}
+
+.mentor-profile-project-card {
+  display: flex;
+  min-height: 250px;
+  flex-direction: column;
+  padding: 17px;
+}
+
+.mentor-profile-card-heading,
+.mentor-profile-detail-heading,
+.mentor-profile-history-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mentor-profile-project-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(129, 140, 248, 0.22);
+  border-radius: 9px;
+  background: rgba(99, 102, 241, 0.12);
+  color: #C7D2FE;
+}
+
+.mentor-profile-status {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.07);
+  color: #C4C8D1;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mentor-profile-status.is-under-review {
+  border-color: rgba(129, 140, 248, 0.3);
+  color: #C7D2FE;
+}
+
+.mentor-profile-status.is-evaluated {
+  border-color: rgba(52, 211, 153, 0.25);
+  color: #6EE7B7;
+}
+
+.mentor-profile-status.is-changes-requested {
+  border-color: rgba(242, 200, 121, 0.25);
+  color: #F2C879;
+}
+
+.mentor-profile-status.is-rejected {
+  border-color: rgba(248, 113, 113, 0.25);
+  color: #FCA5A5;
+}
+
+.mentor-profile-project-card h2 {
+  margin: 15px 0 7px;
+  color: #F3F4F6;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.mentor-profile-card-owner,
+.mentor-profile-owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #A7AAB2;
+  font-size: 11px;
+}
+
+.mentor-profile-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 13px 0;
+  color: #B5BAC5;
+  font-size: 12px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.mentor-profile-technologies > div,
+.mentor-profile-project-card > .mentor-profile-technologies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mentor-profile-technologies span {
+  padding: 4px 7px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.06);
+  color: #C4C8D1;
+  font-size: 10px;
+}
+
+.mentor-profile-open,
+.mentor-profile-back,
+.mentor-profile-save {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.mentor-profile-open {
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 9px 0 0;
+  border: 0;
+  background: transparent;
+  color: #C7D2FE;
+  text-align: left;
+}
+
+.mentor-profile-open:hover {
+  color: #E0E7FF;
+}
+
+.mentor-profile-detail-heading h2 {
+  margin: 3px 0 8px;
+  color: #F3F4F6;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+
+.mentor-profile-eyebrow {
+  margin: 0 0 7px;
+  color: #818692;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.mentor-profile-detail-heading {
+  align-items: center;
+}
+
+.mentor-profile-project-detail {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 18px 24px 28px;
+}
+
+.mentor-profile-back {
+  margin-bottom: 14px;
+  padding: 0 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #191A1E;
+  color: #D1D5DB;
+}
+
+.mentor-profile-back:hover {
+  border-color: rgba(203, 213, 225, 0.4);
+}
+
+.mentor-profile-project-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr);
+  align-items: start;
+  gap: 15px;
+}
+
+.mentor-profile-project-summary,
+.mentor-profile-evaluation-form,
+.mentor-profile-history {
+  padding: 19px;
+}
+
+.mentor-profile-context,
+.mentor-profile-description,
+.mentor-profile-technologies,
+.mentor-profile-links {
+  margin-top: 21px;
+}
+
+.mentor-profile-project-summary h3,
+.mentor-profile-context h3,
+.mentor-profile-description h3,
+.mentor-profile-technologies h3,
+.mentor-profile-links h3 {
+  margin: 0 0 9px;
+  color: #E5E7EB;
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.mentor-profile-context dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 9px;
+  margin: 0;
+}
+
+.mentor-profile-context dl > div {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 7px;
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.mentor-profile-context dt {
+  margin-bottom: 4px;
+  color: #858A95;
+  font-size: 10px;
+}
+
+.mentor-profile-context dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: #D1D5DB;
+  font-size: 11px;
+}
+
+.mentor-profile-description p {
+  margin: 0;
+  color: #B5BAC5;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mentor-profile-links > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mentor-profile-links a,
+.mentor-profile-invalid-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(129, 140, 248, 0.22);
+  border-radius: 7px;
+  color: #C7D2FE;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.mentor-profile-invalid-link {
+  border-color: rgba(148, 163, 184, 0.15);
+  color: #9296A0;
+}
+
+.mentor-profile-evaluation-column {
+  display: grid;
+  gap: 14px;
+}
+
+.mentor-profile-form-heading h2,
+.mentor-profile-history h2 {
+  margin: 0;
+  color: #F3F4F6;
+  font-size: 16px;
+}
+
+.mentor-profile-form-heading > p:last-child {
+  margin: 7px 0 17px;
+  color: #9296A0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mentor-profile-evaluation-form > label,
+.mentor-profile-status-field {
+  display: grid;
+  gap: 7px;
+  margin-top: 13px;
+  color: #D1D5DB;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.mentor-profile-evaluation-form input,
+.mentor-profile-evaluation-form textarea,
+.mentor-profile-evaluation-form select {
+  width: 100%;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 7px;
+  background: #141518;
+  color: #E5E7EB;
+  font: inherit;
+  font-size: 11px;
+}
+
+.mentor-profile-evaluation-form textarea {
+  min-height: 72px;
+  padding: 9px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.mentor-profile-evaluation-form select {
+  min-height: 36px;
+  padding: 0 8px;
+  color-scheme: dark;
+}
+
+.mentor-profile-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 8px;
+}
+
+.mentor-profile-score-grid legend {
+  padding: 0 5px;
+  color: #D1D5DB;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mentor-profile-score-grid label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #A7AAB2;
+  font-size: 10px;
+}
+
+.mentor-profile-score-grid select {
+  min-height: 34px;
+  padding: 0 6px;
+}
+
+.mentor-profile-save {
+  width: 100%;
+  margin-top: 15px;
+  border: 1px solid #E5E7EB;
+  background: #E5E7EB;
+  color: #17181B;
+}
+
+.mentor-profile-save:hover:not(:disabled) {
+  background: #D1D5DB;
+}
+
+.mentor-profile-save:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.mentor-profile-form-error,
+.mentor-profile-load-error {
+  margin: 12px 0 0;
+  color: #FCA5A5;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mentor-profile-form-success {
+  margin: 12px 0 0;
+  color: #6EE7B7;
+  font-size: 11px;
+}
+
+.mentor-profile-history > h2 {
+  margin-bottom: 12px;
+}
+
+.mentor-profile-history article {
+  padding: 12px 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.13);
+}
+
+.mentor-profile-history-heading {
+  align-items: center;
+}
+
+.mentor-profile-history-heading strong {
+  color: #E5E7EB;
+  font-size: 11px;
+}
+
+.mentor-profile-history-heading time {
+  color: #858A95;
+  font-size: 10px;
+}
+
+.mentor-profile-history article > p {
+  margin: 8px 0;
+  color: #B5BAC5;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.mentor-profile-history-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mentor-profile-history-scores span {
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.07);
+  color: #A7AAB2;
+  font-size: 9px;
+}
+
+.mentor-profile-empty {
+  display: grid;
+  min-height: 200px;
+  align-content: center;
+  justify-items: center;
+  gap: 9px;
+  padding: 25px;
+  border: 1px dashed rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  color: #A7AAB2;
+  text-align: center;
+}
+
+.mentor-profile-empty > i {
+  color: #818692;
+  font-size: 24px;
+}
+
+.mentor-profile-empty strong {
+  color: #D1D5DB;
+  font-size: 12px;
+}
+
+.mentor-profile-empty span {
+  color: #858A95;
+  font-size: 11px;
+}
+
+.mentor-profile-projects button:focus-visible,
+.mentor-profile-projects input:focus-visible,
+.mentor-profile-projects select:focus-visible,
+.mentor-profile-project-detail button:focus-visible,
+.mentor-profile-project-detail textarea:focus-visible,
+.mentor-profile-project-detail select:focus-visible,
+.mentor-profile-project-detail a:focus-visible {
+  outline: 2px solid #A5B4FC;
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .mentor-profile-project-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .mentor-profile-projects,
+  .mentor-profile-project-detail {
+    padding: 16px 14px 22px;
+  }
+
+  .mentor-profile-project-toolbar {
+    flex-direction: column;
+  }
+
+  .mentor-profile-search,
+  .mentor-profile-status-filter {
+    min-height: 42px;
+  }
+
+  .mentor-profile-score-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mentor-profile-project-summary,
+  .mentor-profile-evaluation-form,
+  .mentor-profile-history {
+    padding: 15px;
+  }
+
+  .mentor-profile-detail-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

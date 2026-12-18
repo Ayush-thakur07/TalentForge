@@ -34,6 +34,138 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    function isActiveStudent() {
+      return signedIn()
+        && exists(accountPath(request.auth.uid))
+        && get(accountPath(request.auth.uid)).data.role == 'STUDENT'
+        && get(accountPath(request.auth.uid)).data.status == 'ACTIVE'
+        && request.auth.token.email_verified == true;
+    }
+
+    function profileProjectPath(projectDocumentId) {
+      return /databases/$(database)/documents/student_profile_projects/$(projectDocumentId);
+    }
+
+    function validProfileProject(data, studentUid) {
+      return data.keys().hasOnly([
+          'studentUid', 'studentTenantId', 'projectId', 'studentName', 'studentHeadline',
+          'studentUniversity', 'studentYear',
+          'title', 'description', 'technologies', 'link', 'repoUrl',
+          'demoUrl', 'source', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'studentUid', 'studentTenantId', 'projectId', 'studentName', 'studentHeadline',
+          'studentUniversity', 'studentYear',
+          'title', 'description', 'technologies', 'link', 'repoUrl',
+          'demoUrl', 'source', 'updatedAt'
+        ])
+        && data.studentUid == studentUid
+        && data.studentTenantId is string
+        && data.studentTenantId.size() > 0
+        && data.studentTenantId.size() <= 200
+        && data.projectId is string
+        && data.projectId.size() > 0
+        && data.projectId.size() <= 200
+        && data.studentName is string
+        && data.studentName.size() <= 120
+        && data.studentHeadline is string
+        && data.studentHeadline.size() <= 200
+        && data.studentUniversity is string
+        && data.studentUniversity.size() <= 200
+        && data.studentYear is string
+        && data.studentYear.size() <= 40
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 160
+        && data.description is string
+        && data.description.size() > 0
+        && data.description.size() <= 5000
+        && data.technologies is list
+        && data.technologies.size() <= 30
+        && data.link is string
+        && data.link.size() <= 2048
+        && data.repoUrl is string
+        && data.repoUrl.size() <= 2048
+        && data.demoUrl is string
+        && data.demoUrl.size() <= 2048
+        && data.source == 'PROFILE'
+        && data.updatedAt == request.time;
+    }
+
+    function validProfileProjectEvaluation(data) {
+      return data.keys().hasOnly([
+          'projectDocumentId', 'projectId', 'studentUid', 'studentName',
+          'mentorUid', 'mentorName', 'scores', 'feedback', 'strengths',
+          'weaknesses', 'improvements', 'status', 'history', 'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'projectDocumentId', 'projectId', 'studentUid', 'studentName',
+          'mentorUid', 'mentorName', 'scores', 'feedback', 'strengths',
+          'weaknesses', 'improvements', 'status', 'history', 'createdAt',
+          'updatedAt'
+        ])
+        && data.projectDocumentId is string
+        && data.projectId is string
+        && data.studentUid is string
+        && data.studentName is string
+        && data.studentName.size() <= 120
+        && data.mentorUid == request.auth.uid
+        && data.mentorName is string
+        && data.mentorName.size() <= 120
+        && data.scores is map
+        && data.scores.keys().hasOnly([
+          'technicalImplementation', 'codeQuality', 'problemSolving',
+          'functionality', 'technologyUsage', 'innovationExecution'
+        ])
+        && data.scores.keys().hasAll([
+          'technicalImplementation', 'codeQuality', 'problemSolving',
+          'functionality', 'technologyUsage', 'innovationExecution'
+        ])
+        && data.scores.technicalImplementation is int
+        && data.scores.technicalImplementation >= 1
+        && data.scores.technicalImplementation <= 5
+        && data.scores.codeQuality is int
+        && data.scores.codeQuality >= 1
+        && data.scores.codeQuality <= 5
+        && data.scores.problemSolving is int
+        && data.scores.problemSolving >= 1
+        && data.scores.problemSolving <= 5
+        && data.scores.functionality is int
+        && data.scores.functionality >= 1
+        && data.scores.functionality <= 5
+        && data.scores.technologyUsage is int
+        && data.scores.technologyUsage >= 1
+        && data.scores.technologyUsage <= 5
+        && data.scores.innovationExecution is int
+        && data.scores.innovationExecution >= 1
+        && data.scores.innovationExecution <= 5
+        && data.feedback is string
+        && data.feedback.size() >= 10
+        && data.feedback.size() <= 3000
+        && data.strengths is string
+        && data.strengths.size() > 0
+        && data.strengths.size() <= 2000
+        && data.weaknesses is string
+        && data.weaknesses.size() > 0
+        && data.weaknesses.size() <= 2000
+        && data.improvements is string
+        && data.improvements.size() > 0
+        && data.improvements.size() <= 2000
+        && data.status in [
+          'PENDING', 'UNDER_REVIEW', 'EVALUATED', 'CHANGES_REQUESTED', 'REJECTED'
+        ]
+        && data.history is list
+        && data.history.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time
+        && exists(profileProjectPath(data.projectDocumentId))
+        && get(profileProjectPath(data.projectDocumentId)).data.studentUid == data.studentUid
+        && get(profileProjectPath(data.projectDocumentId)).data.projectId == data.projectId
+        && get(profileProjectPath(data.projectDocumentId)).data.studentTenantId
+          == get(accountPath(request.auth.uid)).data.tenantId;
+    }
+
     function invitePath(tokenHash) {
       return /databases/$(database)/documents/faculty_invites/$(tokenHash);
     }
@@ -485,6 +617,42 @@ service cloud.firestore {
 
       allow get, list: if verifiedActiveUser() && resource.data.requesterUid == request.auth.uid;
       allow update, delete: if false;
+    }
+
+    match /student_profile_projects/{projectDocumentId} {
+      allow get: if (
+          isApprovedMentor()
+          && resource.data.studentTenantId == get(accountPath(request.auth.uid)).data.tenantId
+        )
+        || (isActiveStudent() && resource.data.studentUid == request.auth.uid);
+      allow list: if (
+          isApprovedMentor()
+          && resource.data.studentTenantId == get(accountPath(request.auth.uid)).data.tenantId
+        )
+        || (isActiveStudent() && resource.data.studentUid == request.auth.uid);
+      allow create: if isActiveStudent()
+        && validProfileProject(request.resource.data, request.auth.uid);
+      allow update: if isActiveStudent()
+        && resource.data.studentUid == request.auth.uid
+        && validProfileProject(request.resource.data, request.auth.uid);
+      allow delete: if isActiveStudent()
+        && resource.data.studentUid == request.auth.uid;
+    }
+
+    match /student_profile_project_evaluations/{evaluationId} {
+      allow get, list: if isApprovedMentor()
+        && resource.data.mentorUid == request.auth.uid;
+      allow create: if isApprovedMentor()
+        && validProfileProjectEvaluation(request.resource.data);
+      allow update: if isApprovedMentor()
+        && resource.data.mentorUid == request.auth.uid
+        && request.resource.data.mentorUid == resource.data.mentorUid
+        && request.resource.data.studentUid == resource.data.studentUid
+        && request.resource.data.projectDocumentId == resource.data.projectDocumentId
+        && request.resource.data.projectId == resource.data.projectId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validProfileProjectEvaluation(request.resource.data);
+      allow delete: if false;
     }
   }
 }

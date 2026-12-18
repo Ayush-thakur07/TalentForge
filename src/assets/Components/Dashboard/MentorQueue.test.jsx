@@ -8,6 +8,10 @@ import {
   subscribeAssignedSubmissions,
   verifySubmission,
 } from "../../../services/mentorWorkspaceService";
+import {
+  saveStudentProfileProjectEvaluation,
+  subscribeStudentProfileProjects,
+} from "../../../services/studentProfileProjectService";
 import MentorQueue from "./MentorQueue";
 
 jest.mock("firebase/auth", () => ({
@@ -20,6 +24,21 @@ jest.mock("../../../services/mentorWorkspaceService", () => ({
   requestSubmissionChanges: jest.fn(),
   subscribeAssignedSubmissions: jest.fn(),
   verifySubmission: jest.fn(),
+}));
+jest.mock("../../../services/studentProfileProjectService", () => ({
+  saveStudentProfileProjectEvaluation: jest.fn(),
+  subscribeStudentProfileProjects: jest.fn(),
+  PROFILE_EVALUATION_CRITERIA: [
+    ["technicalImplementation", "Technical implementation"],
+    ["codeQuality", "Code quality"],
+    ["problemSolving", "Problem-solving approach"],
+    ["functionality", "Project functionality"],
+    ["technologyUsage", "Technology usage"],
+    ["innovationExecution", "Innovation and overall execution"],
+  ],
+  PROFILE_EVALUATION_STATUSES: [
+    "PENDING", "UNDER_REVIEW", "EVALUATED", "CHANGES_REQUESTED", "REJECTED",
+  ],
 }));
 
 const mentor = {
@@ -121,6 +140,22 @@ const demoProjects = [
     }],
   },
 ];
+const profileProject = {
+  id: "1700000000000",
+  documentId: "student-1__1700000000000",
+  sourceCollection: "student_profile_projects",
+  studentUid: "student-1",
+  studentName: "Student A",
+  studentHeadline: "Computer science student",
+  studentUniversity: "TalentForge University",
+  studentYear: "Third year",
+  title: "Profile Queue Engine",
+  description: "A student profile project with a durable job queue.",
+  technologies: ["React", "Node.js"],
+  link: "https://github.com/acme/profile-queue",
+  repoUrl: "",
+  demoUrl: "",
+};
 
 function renderWorkspace() {
   useUser.mockReturnValue({
@@ -142,6 +177,10 @@ describe("mentor evaluation workspace", () => {
       Promise.resolve().then(() => onUpdate([pendingProject]));
       return jest.fn();
     });
+    subscribeStudentProfileProjects.mockImplementation((_mentor, onUpdate) => {
+      Promise.resolve().then(() => onUpdate([profileProject]));
+      return jest.fn();
+    });
     verifySubmission.mockImplementation(async (_mentor, project, endorsedSkills) => ({
       ...project,
       status: "VERIFIED",
@@ -155,6 +194,12 @@ describe("mentor evaluation workspace", () => {
       changeFeedback: feedback,
     }));
     createDemoSubmissions.mockReturnValue(demoProjects);
+    saveStudentProfileProjectEvaluation.mockImplementation(async (_mentor, project, evaluation) => ({
+      ...evaluation,
+      id: `${project.documentId}__${mentor.uid}`,
+      projectDocumentId: project.documentId,
+      updatedAt: new Date(),
+    }));
   });
 
   test("normalizes claims into rows and derives the KPI values from assigned data", async () => {
@@ -212,6 +257,47 @@ describe("mentor evaluation workspace", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Assessments" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review Student A, React, Queue Engine" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Mentor overview metrics" })).not.toBeInTheDocument();
+  });
+
+  test("opens and evaluates projects directly from student Profiles", async () => {
+    renderWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "Profile Projects" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open project" }));
+
+    expect(screen.getByRole("heading", { name: "Profile Queue Engine" })).toBeInTheDocument();
+    expect(screen.getByText(/Student A · Computer science student/)).toBeInTheDocument();
+    expect(screen.getByText("A student profile project with a durable job queue.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Project link" })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/profile-queue",
+    );
+
+    fireEvent.change(screen.getByLabelText("Evaluation status"), { target: { value: "EVALUATED" } });
+    fireEvent.change(screen.getByLabelText("Detailed feedback"), {
+      target: { value: "The project is clearly structured and useful." },
+    });
+    fireEvent.change(screen.getByLabelText("Strengths"), { target: { value: "Thoughtful architecture" } });
+    fireEvent.change(screen.getByLabelText("Weaknesses and areas to improve"), {
+      target: { value: "Add more edge-case coverage" },
+    });
+    fireEvent.change(screen.getByLabelText("Practical improvements"), {
+      target: { value: "Add retry and timeout tests" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save evaluation" }));
+
+    await waitFor(() => {
+      expect(saveStudentProfileProjectEvaluation).toHaveBeenCalledWith(
+        mentor,
+        expect.objectContaining({ documentId: profileProject.documentId }),
+        expect.objectContaining({
+          status: "EVALUATED",
+          feedback: "The project is clearly structured and useful.",
+          scores: expect.objectContaining({ technicalImplementation: 3 }),
+        }),
+      );
+      expect(screen.getByText("Evaluation saved.")).toBeInTheDocument();
+      expect(screen.getByText("Profile project evaluation saved.")).toBeInTheDocument();
+    });
   });
 
   test("exports normalized evaluation rows and opens the session-link modal", async () => {
