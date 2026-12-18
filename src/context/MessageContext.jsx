@@ -156,9 +156,13 @@ function MessageStore({ readStorageKey, currentUser, children }) {
             });
 
             if (result?.success && result.id) {
-                setFirestoreMessages((previous) =>
-                    previous.map((item) => (item.id === entry.id ? { ...item, id: result.id } : item))
-                );
+                setFirestoreMessages((previous) => {
+                    const alreadyHasReal = previous.some((item) => item.id === result.id);
+                    if (alreadyHasReal) {
+                        return previous.filter((item) => item.id !== entry.id);
+                    }
+                    return previous.map((item) => (item.id === entry.id ? { ...item, id: result.id } : item));
+                });
             }
 
             return entry;

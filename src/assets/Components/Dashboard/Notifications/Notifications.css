@@ -601,3 +601,37 @@
         right: -60px;
     }
 }
+
+.btn-notif-accept {
+  background: #10b981 !important;
+  color: #ffffff !important;
+  border-color: #10b981 !important;
+}
+
+.btn-notif-decline {
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: #ef4444 !important;
+  border: 1px solid rgba(239, 68, 68, 0.3) !important;
+}
+
+.notif-responded-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.notif-responded-pill.is-accepted {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.notif-responded-pill.is-declined {
+  background: rgba(148, 163, 184, 0.16);
+  color: #64748b;
+}
+
+.badge-messages {
+  background: rgba(79, 70, 229, 0.14);
+  color: #4f46e5;
+}

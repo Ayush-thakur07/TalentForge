@@ -213,6 +213,9 @@ function NotificationStore({ storageKey, currentUser, children }) {
                             id: eventId,
                             type: 'connections',
                             category: 'connections',
+                            connectionId: req.connectionId || req.id,
+                            requesterUid: req.studentId,
+                            canRespond: true,
                             title: 'New Connection Request',
                             message: `${req.student?.name || 'A student'} sent you a connection request.`,
                             read: false,
@@ -263,13 +266,7 @@ function NotificationStore({ storageKey, currentUser, children }) {
 
     // Real-time incoming message notifications from Firebase.
     useEffect(() => {
-        const accountStatus = String(currentUser?.status || currentUser?.accountStatus || '').toUpperCase();
-        const canListen = Boolean(
-            currentUser?.uid
-            && currentUser?.emailVerified === true
-            && ['ACTIVE', 'APPROVED'].includes(accountStatus),
-        );
-        if (!canListen) return undefined;
+        if (!currentUser?.uid) return undefined;
 
         const seenKey = `${STORAGE_PREFIX}_seen_messages_${getUserKey(currentUser)}`;
         const readSeen = () => {
