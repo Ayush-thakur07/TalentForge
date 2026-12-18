@@ -11,6 +11,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { auth } from "../../../../config/firebase";
 import { useUser } from "../../../../context/UserContext";
+import { useTheme } from "../../../../context/useTheme";
 import {
   getEmailDomain,
   isInstitutionalEmail,
@@ -90,6 +91,7 @@ function MentorApply() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { setCurrentUser } = useUser();
+  const { theme, toggleTheme } = useTheme();
   const [details, setDetails] = useState(initialDetails);
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -249,10 +251,20 @@ function MentorApply() {
   }
 
   return (
-    <main className="mentor-auth-page">
+    <main className="mentor-auth-page" data-theme={theme}>
       <div className="mentor-auth-layout">
         <MentorBrandPanel />
         <section className="mentor-form-card" aria-labelledby="mentor-form-title">
+          <button
+            type="button"
+            className="mentor-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            aria-pressed={theme === "light"}
+          >
+            <i className={`bi ${theme === "dark" ? "bi-sun" : "bi-moon-stars"}`} aria-hidden="true" />
+            <span>{theme === "dark" ? "Light" : "Dark"}</span>
+          </button>
           <div className="mentor-mobile-logo">
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
             <span>TalentForge</span>

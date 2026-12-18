@@ -216,9 +216,34 @@
 }
 
 .mentor-form-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 38px 42px 30px;
+}
+
+.mentor-theme-toggle {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 84px;
+  min-width: 84px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #36445B;
+  border-radius: 8px;
+  background: #0B1220;
+  color: #D1D5DB;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
 }
 
 .mentor-mobile-logo {
@@ -712,6 +737,58 @@
     min-height: 48px;
   }
 }
+
+.mentor-auth-page[data-theme="light"] {
+  --mentor-light-page: #f8fafc;
+  --mentor-light-surface: #ffffff;
+  --mentor-light-brand: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%);
+  --mentor-light-border: #cbd5e1;
+  --mentor-light-heading: #0f172a;
+  --mentor-light-text: #334155;
+  --mentor-light-muted: #64748b;
+  --mentor-light-input: #f8fafc;
+  --mentor-light-accent: #2563eb;
+  background: radial-gradient(ellipse at 50% 20%, rgba(99,102,241,.08), transparent 38%), var(--mentor-light-page);
+  color: var(--mentor-light-heading);
+}
+.mentor-auth-page[data-theme="light"] .mentor-brand-panel { background: var(--mentor-light-brand); border-color: var(--mentor-light-border); box-shadow: 0 20px 48px rgba(15,23,42,.1), 0 4px 14px rgba(15,23,42,.05); }
+.mentor-auth-page[data-theme="light"] .mentor-form-card { background: var(--mentor-light-surface); border-color: #e2e8f0; box-shadow: 0 20px 48px rgba(15,23,42,.1), 0 4px 14px rgba(15,23,42,.05); }
+.mentor-auth-page[data-theme="light"] .mentor-brand-logo,
+.mentor-auth-page[data-theme="light"] .mentor-mobile-logo,
+.mentor-auth-page[data-theme="light"] .mentor-brand-copy h1,
+.mentor-auth-page[data-theme="light"] .mentor-form-header h2,
+.mentor-auth-page[data-theme="light"] .mentor-evidence-heading,
+.mentor-auth-page[data-theme="light"] .mentor-contributor strong,
+.mentor-auth-page[data-theme="light"] .mentor-repo-title i { color: var(--mentor-light-heading); }
+.mentor-auth-page[data-theme="light"] .mentor-brand-copy h1 { background: linear-gradient(100deg,#2563eb,#4f46e5,#7c3aed); background-clip: text; -webkit-background-clip: text; color: transparent; }
+.mentor-auth-page[data-theme="light"] .mentor-eyebrow,
+.mentor-auth-page[data-theme="light"] .mentor-form-header .mentor-eyebrow,
+.mentor-auth-page[data-theme="light"] .mentor-benefits i { color: var(--mentor-light-accent); }
+.mentor-auth-page[data-theme="light"] .mentor-form-header > p:last-child,
+.mentor-auth-page[data-theme="light"] .mentor-benefits li,
+.mentor-auth-page[data-theme="light"] .mentor-privacy-note,
+.mentor-auth-page[data-theme="light"] .mentor-repo-title,
+.mentor-auth-page[data-theme="light"] .mentor-contributor > div,
+.mentor-auth-page[data-theme="light"] .mentor-evidence-footnote,
+.mentor-auth-page[data-theme="light"] .mentor-field label,
+.mentor-auth-page[data-theme="light"] .mentor-field small { color: var(--mentor-light-muted); }
+.mentor-auth-page[data-theme="light"] .mentor-evidence-card { background: rgba(255,255,255,.8); border-color: #dbe3ef; }
+.mentor-auth-page[data-theme="light"] .mentor-contribution-track { background: #e2e8f0; }
+.mentor-auth-page[data-theme="light"] .mentor-field input,
+.mentor-auth-page[data-theme="light"] .mentor-field select,
+.mentor-auth-page[data-theme="light"] .mentor-field textarea { background: var(--mentor-light-input); border-color: var(--mentor-light-border); color: var(--mentor-light-heading); }
+.mentor-auth-page[data-theme="light"] .mentor-field select { color-scheme: light; }
+.mentor-auth-page[data-theme="light"] .mentor-password-toggle { color: var(--mentor-light-muted); }
+.mentor-auth-page[data-theme="light"] .mentor-password-toggle:hover { color: var(--mentor-light-heading); }
+.mentor-auth-page[data-theme="light"] .mentor-theme-toggle { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+.mentor-auth-page[data-theme="light"] .mentor-auth-layout,
+.mentor-auth-page .mentor-brand-panel,
+.mentor-auth-page .mentor-form-card,
+.mentor-auth-page .mentor-evidence-card,
+.mentor-auth-page .mentor-field input,
+.mentor-auth-page .mentor-field select,
+.mentor-auth-page .mentor-field textarea,
+.mentor-theme-toggle { transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
 
 @media (prefers-reduced-motion: reduce) {
   .mentor-spinner {
