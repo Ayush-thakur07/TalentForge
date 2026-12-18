@@ -19,6 +19,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { useUser } from "../../../../context/UserContext";
+import { ThemeContext } from "../../../../context/themeState";
 import Login from "./Login";
 
 jest.mock("firebase/auth", () => ({
@@ -59,10 +60,12 @@ function LocationProbe() {
 function renderLogin(path = "/login", contextValue = { setCurrentUser }) {
   useUser.mockReturnValue(contextValue);
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Login />
-      <LocationProbe />
-    </MemoryRouter>,
+    <ThemeContext.Provider value={{ theme: "dark", toggleTheme: jest.fn() }}>
+      <MemoryRouter initialEntries={[path]}>
+        <Login />
+        <LocationProbe />
+      </MemoryRouter>
+    </ThemeContext.Provider>,
   );
 }
 

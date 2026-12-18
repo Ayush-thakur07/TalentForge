@@ -19,6 +19,7 @@ import { auth } from "../../../../config/firebase";
 import { useUser } from "../../../../context/UserContext";
 import LanguageSelector from "../../../../components/LanguageSelector";
 import { getRoleHomePath } from "../../../../utils/accountRouting";
+import { useTheme } from "../../../../context/useTheme";
 
 function getPostLoginPath(search, user) {
     const redirect = new URLSearchParams(search).get("redirect");
@@ -97,6 +98,7 @@ function Login() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
+    const { theme, toggleTheme } = useTheme();
 
     const [show, setShow] = useState(false);
     const [check, setcheck] = useState(false);
@@ -326,7 +328,7 @@ function Login() {
     }
 
     return (
-        <main className="login-page">
+        <main className="login-page" data-theme={theme}>
             <section className="brand-card" aria-label="TalentForge">
                 <div className="brand-content">
                     <div className="brand-logo">
@@ -381,10 +383,20 @@ function Login() {
                         <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="TalentForge Logo" />
                         <span>TalentForge</span>
                     </div>
-                    <LanguageSelector />
+                    <div className="login-header-actions">
+                        <button type="button" className="login-theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} aria-pressed={theme === "light"}>
+                            <i className={`bi ${theme === "dark" ? "bi-sun" : "bi-moon-stars"}`} aria-hidden="true"></i>
+                            <span>{theme === "dark" ? "Light" : "Dark"}</span>
+                        </button>
+                        <LanguageSelector />
+                    </div>
                 </div>
 
                 <div className="desktop-lang-wrapper">
+                    <button type="button" className="login-theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} aria-pressed={theme === "light"}>
+                        <i className={`bi ${theme === "dark" ? "bi-sun" : "bi-moon-stars"}`} aria-hidden="true"></i>
+                        <span>{theme === "dark" ? "Light" : "Dark"}</span>
+                    </button>
                     <LanguageSelector />
                 </div>
 

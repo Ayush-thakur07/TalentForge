@@ -98,6 +98,8 @@ function normalizeEvaluation(project, claim, member, skillName, index, source) {
     source,
     projectId,
     projectTitle: String(project.title || project.projectTitle || "Untitled project"),
+    receivedAt: claim.receivedAt || claim.createdAt || project.receivedAt || project.createdAt || project.submittedAt || null,
+    evaluatedAt: claim.evaluatedAt || claim.updatedAt || project.evaluatedAt || project.updatedAt || null,
     teamLabel: String(teamLabel),
     cohort: String(project.cohort || ""),
     semester: String(project.semester || ""),

@@ -1,0 +1,62 @@
+.mentor-command-overview { display: grid; gap: 18px; color: #f3f4f6; }
+.is-step3-overview > .mentor-kpi-grid { display: none; }
+.mentor-command-breadcrumb { display: block; margin-bottom: 4px; color: #858892; font-size: 10px; }
+.mentor-command-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.mentor-command-kpi, .mentor-command-panel { min-width: 0; border: 1px solid rgba(148,163,184,.16); border-radius: 10px; background: linear-gradient(145deg,#17181c,#141518); box-shadow: 0 10px 28px rgba(0,0,0,.12); }
+.mentor-command-kpi { min-height: 100px; padding: 14px; }
+.mentor-command-kpi > div, .mentor-command-kpi footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mentor-command-kpi > div { color: #a7aab2; font-size: 12px; }
+.mentor-command-kpi > div i { color: #f5a33b; font-size: 16px; }
+.mentor-command-kpi:nth-child(1) > div i { color: #f16c63; }
+.mentor-command-kpi:nth-child(3) > div i { color: #9aa0ae; }
+.mentor-command-kpi:nth-child(4) > div i { color: #52ca86; }
+.mentor-command-kpi > strong { display: block; margin: 8px 0 6px; color: #f6f7fb; font-size: 17px; line-height: 1.2; }
+.mentor-command-kpi footer { min-height: 18px; color: #9599a4; font-size: 10px; }
+.mentor-command-kpi footer button { padding: 0; border: 0; background: transparent; color: #a5a0ff; cursor: pointer; font: inherit; white-space: nowrap; }
+.mentor-command-kpi footer em { padding: 3px 7px; border: 1px solid rgba(34,197,94,.2); border-radius: 99px; background: rgba(34,197,94,.08); color: #61c98a; font-style: normal; white-space: nowrap; }
+.mentor-command-columns { display: grid; grid-template-columns: minmax(0,1.85fr) minmax(300px,1fr); align-items: start; gap: 16px; }
+.mentor-command-panel { overflow: hidden; }
+.mentor-command-panel > header { display: flex; align-items: center; justify-content: space-between; min-height: 68px; padding: 13px 14px; border-bottom: 1px solid rgba(148,163,184,.13); }
+.mentor-command-panel > header h2 { margin: 0; color: #f3f4f6; font-size: 14px; font-weight: 650; }
+.mentor-command-panel > header p { margin: 5px 0 0; color: #9699a3; font-size: 11px; }
+.mentor-command-panel > header > span { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 7px; background: rgba(148,163,184,.1); color: #c6c9d0; font-size: 11px; }
+.mentor-command-table-head, .mentor-command-project { display: grid; grid-template-columns: minmax(180px,1.8fr) minmax(108px,1.25fr) minmax(65px,.62fr) minmax(78px,.65fr) 70px; align-items: center; gap: 10px; }
+.mentor-command-table-head { min-height: 32px; padding: 0 12px; background: rgba(148,163,184,.06); color: #8f929c; font-size: 9px; }
+.mentor-command-project { min-height: 68px; padding: 9px 12px; border-top: 1px solid rgba(148,163,184,.12); color: #e1e2e7; font-size: 10px; }
+.mentor-command-student-cell { display: flex; min-width: 0; align-items: center; gap: 9px; }
+.mentor-command-avatar { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #292a31; color: #b5bac6; font-size: 10px; }
+.mentor-command-student-cell > span:last-child { display: grid; min-width: 0; gap: 3px; }
+.mentor-command-student-cell strong { overflow: hidden; color: #f0f1f4; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.mentor-command-student-cell small { overflow: hidden; color: #9295a0; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.mentor-command-tag { justify-self: start; max-width: 100%; overflow: hidden; padding: 4px 7px; border: 1px solid rgba(52,211,153,.18); border-radius: 99px; background: rgba(34,197,94,.08); color: #59c98a; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.mentor-command-tag.is-risk { border-color: rgba(248,113,113,.22); background: rgba(239,68,68,.1); color: #f17872; }
+.mentor-command-review { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 29px; padding: 0 7px; border: 1px solid rgba(148,163,184,.22); border-radius: 7px; background: transparent; color: #eff0f4; cursor: pointer; font: inherit; font-size: 10px; white-space: nowrap; }
+.mentor-command-review:hover, .mentor-command-add-session:hover { background: rgba(148,163,184,.08); }
+.mentor-command-more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; gap: 7px; border: 0; border-top: 1px solid rgba(148,163,184,.12); background: transparent; color: #a5a0ff; cursor: pointer; font: inherit; font-size: 11px; }
+.mentor-command-aside { display: grid; gap: 16px; }
+.mentor-command-schedule, .mentor-command-gaps { padding-bottom: 12px; }
+.mentor-command-schedule > header, .mentor-command-gaps > header { min-height: 60px; border-bottom: 0; }
+.mentor-command-session-list { padding: 0 14px 10px; }
+.mentor-command-session-list article { position: relative; display: grid; grid-template-columns: 52px 10px minmax(0,1fr) auto; align-items: start; gap: 8px; min-height: 43px; color: #e9eaf0; font-size: 10px; }
+.mentor-command-session-list article:not(:last-child)::after { position: absolute; top: 10px; bottom: -2px; left: 64px; width: 1px; background: rgba(148,163,184,.22); content: ""; }
+.mentor-command-session-list time { color: #e1e3e8; font-size: 9px; font-weight: 650; }
+.mentor-command-timeline-dot { z-index: 1; width: 7px; height: 7px; margin-top: 2px; border-radius: 50%; background: #827cff; }
+.mentor-command-session-list article > div { display: grid; gap: 3px; min-width: 0; }
+.mentor-command-session-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mentor-command-session-list small { color: #9295a0; font-size: 9px; }
+.mentor-command-join { padding: 5px 8px; border-radius: 6px; background: #6159e8; color: white; font-size: 9px; text-decoration: none; white-space: nowrap; }
+.mentor-command-add-session { display: flex; align-items: center; justify-content: center; width: calc(100% - 26px); min-height: 31px; gap: 6px; margin: 0 13px; border: 1px solid rgba(148,163,184,.2); border-radius: 7px; background: transparent; color: #ececf1; cursor: pointer; font: inherit; font-size: 10px; }
+.mentor-command-gap-list { display: grid; gap: 12px; padding: 0 14px 14px; }
+.mentor-command-gap-list > div > div { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 9px; }
+.mentor-command-gap-list strong { color: #e4e5ea; font-weight: 550; }
+.mentor-command-gap-list > div > div span { color: #f29157; }
+.mentor-command-gap-track { display: block; height: 6px; overflow: hidden; border-radius: 99px; background: #303137; }
+.mentor-command-gap-track i { display: block; height: 100%; border-radius: inherit; background: #e46d37; }
+.mentor-command-gap-track i[data-index="1"] { background: #e5a236; }
+.mentor-command-gap-track i[data-index="2"] { background: #9661dd; }
+.mentor-command-recommend { display: flex; align-items: center; width: calc(100% - 26px); min-height: 32px; gap: 7px; margin: 0 13px; padding: 0 9px; border: 1px solid rgba(129,140,248,.2); border-radius: 7px; background: rgba(99,102,241,.08); color: #deddfd; cursor: pointer; font: inherit; font-size: 9px; text-align: left; }
+.mentor-command-recommend i:last-child { margin-left: auto; color: #aaa4ff; }
+.mentor-command-empty { margin: 0; padding: 18px 14px; color: #9699a3; font-size: 11px; }
+@media (max-width: 1180px) { .mentor-command-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); } .mentor-command-columns { grid-template-columns: minmax(0,1fr); } .mentor-command-aside { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 720px) { .mentor-command-aside { grid-template-columns: minmax(0,1fr); } .mentor-command-table-head { display: none; } .mentor-command-project { grid-template-columns: minmax(0,1fr) auto; gap: 8px; } .mentor-command-project > :nth-child(2) { grid-column: 1; } .mentor-command-project > :nth-child(3), .mentor-command-project > :nth-child(4) { display: none; } .mentor-command-review { grid-column: 2; grid-row: 1 / span 2; } }
+@media (max-width: 420px) { .mentor-command-kpis { grid-template-columns: minmax(0,1fr); } }
