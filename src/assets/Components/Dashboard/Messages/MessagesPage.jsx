@@ -2,8 +2,12 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useMessages } from "../../../../context/MessageContext";
 import { useUser } from "../../../../context/UserContext";
-import { studentData } from "../../../../data/students";
-import { getActiveConnections, getUserKey } from "../../../../services/connectionsService";
+import { subscribeStudentDirectory } from "../../../../services/studentDirectoryService";
+import {
+    acceptFirebaseConnectionRequest,
+    sendFirebaseConnectionRequest,
+    subscribeUserConnections,
+} from "../../../../services/firebaseConnectionsService";
 import "./MessagesPage.css";
 
 function formatRelativeTime(dateString) {
@@ -25,12 +29,18 @@ function formatRelativeTime(dateString) {
     }
 }
 
+function connectionStatusLabel(status) {
+    if (status === "connected") return "Connected";
+    if (status === "pending_outgoing") return "Request sent";
+    if (status === "pending_incoming") return "Respond to invite";
+    return "Not connected";
+}
+
 function MessagesPage() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
-    const { currentUser } = useUser();
-    const userKey = getUserKey(currentUser);
-    const myId = currentUser?.uid || currentUser?.id || "me";
+    const { currentUser, isPro, openUpgradeModal } = useUser();
+    const myId = currentUser?.uid || currentUser?.id || "";
 
     const {
         messages,
@@ -39,61 +49,90 @@ function MessagesPage() {
         clearConversation
     } = useMessages();
 
-    const targetUserId = searchParams.get("user");
+    const targetUserId = searchParams.get("user") || "";
 
-    const [activeConversationId, setActiveConversationId] = useState(targetUserId || "stu_001");
+    const [selectedConversationId, setSelectedConversationId] = useState(targetUserId);
     const [searchQuery, setSearchQuery] = useState("");
     const [messageInput, setMessageInput] = useState("");
     const [showMobileChat, setShowMobileChat] = useState(Boolean(targetUserId));
+    const [directoryStudents, setDirectoryStudents] = useState([]);
+    const [connectionState, setConnectionState] = useState({
+        activeConnections: [],
+        incomingRequests: [],
+        outgoingRequests: [],
+        statusByUserId: {},
+        weeklyCount: 0,
+    });
+    const [connectionActionBusy, setConnectionActionBusy] = useState(false);
 
     const messagesEndRef = useRef(null);
     const inputRef = useRef(null);
 
-    // Read active connections to enrich peer profiles
-    const connections = useMemo(() => getActiveConnections(userKey), [userKey]);
+    useEffect(() => {
+        const unsubscribe = subscribeStudentDirectory(
+            myId,
+            (students) => setDirectoryStudents(students),
+            (error) => console.error("Failed to load Firebase students for messaging:", error),
+        );
+        return unsubscribe;
+    }, [myId]);
 
-    // Build map of known peers (from connections & studentData)
+    useEffect(() => {
+        const unsubscribe = subscribeUserConnections(
+            myId,
+            (state) => setConnectionState(state),
+            (error) => console.error("Failed to load Firebase connections for messaging:", error),
+        );
+        return unsubscribe;
+    }, [myId]);
+
     const peerDirectory = useMemo(() => {
         const map = new Map();
-        studentData.forEach((s) => map.set(s.id, s));
-        connections.forEach((c) => {
-            const existing = map.get(c.id) || {};
-            map.set(c.id, { ...existing, ...c });
+        directoryStudents.forEach((student) => {
+            map.set(student.uid || student.id, student);
+        });
+        connectionState.activeConnections.forEach((conn) => {
+            const existing = map.get(conn.id) || {};
+            map.set(conn.id, { ...existing, ...conn });
+        });
+        connectionState.incomingRequests.forEach((req) => {
+            const existing = map.get(req.studentId) || {};
+            map.set(req.studentId, { ...existing, ...req.student });
+        });
+        connectionState.outgoingRequests.forEach((req) => {
+            const existing = map.get(req.id) || {};
+            map.set(req.id, { ...existing, ...req });
         });
         return map;
-    }, [connections]);
+    }, [directoryStudents, connectionState]);
 
-    // Group messages by conversationId
     const conversations = useMemo(() => {
         const convMap = new Map();
 
-        // 1. Collect all conversations from existing messages
-        messages.forEach((msg) => {
-            const cId = msg.conversationId || msg.recipientId || "general";
-            if (!convMap.has(cId)) {
-                convMap.set(cId, []);
-            }
-            convMap.get(cId).push(msg);
-        });
-
-        // 2. Ensure targetUserId has an entry even if no messages yet
-        if (targetUserId && !convMap.has(targetUserId)) {
-            convMap.set(targetUserId, []);
-        }
-
-        // 3. Ensure connected peers have entries if user wants to see them
-        connections.forEach((conn) => {
-            if (!convMap.has(conn.id)) {
+        // 1. Add all connected Firebase accounts first
+        connectionState.activeConnections.forEach((conn) => {
+            if (conn?.id && !convMap.has(conn.id)) {
                 convMap.set(conn.id, []);
             }
         });
 
-        // Build sorted summaries
+        // 2. Include explicit ?user=<uid> target if present
+        if (targetUserId && !convMap.has(targetUserId)) {
+            convMap.set(targetUserId, []);
+        }
+
+        // 3. Attach messages only to connected accounts (or explicit target), ignoring orphaned dummy IDs
+        messages.forEach((msg) => {
+            const peerId = msg.conversationId || (msg.senderId === myId ? msg.recipientId : msg.senderId);
+            if (!peerId || !convMap.has(peerId)) return;
+            convMap.get(peerId).push(msg);
+        });
+
         const list = [];
         convMap.forEach((msgList, cId) => {
             const peer = peerDirectory.get(cId) || {
                 id: cId,
-                name: "Peer Member",
+                name: "Student",
                 role: "Student",
                 avatar: "",
                 availability: "open"
@@ -102,6 +141,7 @@ function MessagesPage() {
             const sortedMsgs = [...msgList].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
             const lastMsg = sortedMsgs[sortedMsgs.length - 1] || null;
             const unreadCount = sortedMsgs.filter((m) => !m.read && m.senderId !== myId).length;
+            const connectionStatus = connectionState.statusByUserId[cId] || "none";
 
             list.push({
                 conversationId: cId,
@@ -109,36 +149,35 @@ function MessagesPage() {
                 messages: sortedMsgs,
                 lastMessage: lastMsg,
                 unreadCount,
+                connectionStatus,
                 lastTimestamp: lastMsg ? new Date(lastMsg.timestamp).getTime() : 0
             });
         });
 
-        // Sort by latest message timestamp descending
-        list.sort((a, b) => b.lastTimestamp - a.lastTimestamp);
+        // Sort connected peers with recent messages first, then connected peers, then other Firebase students
+        list.sort((a, b) => {
+            if (b.lastTimestamp !== a.lastTimestamp) return b.lastTimestamp - a.lastTimestamp;
+            const aConnected = a.connectionStatus === "connected" ? 1 : 0;
+            const bConnected = b.connectionStatus === "connected" ? 1 : 0;
+            if (bConnected !== aConnected) return bConnected - aConnected;
+            return (a.peer.name || "").localeCompare(b.peer.name || "");
+        });
+
         return list;
-    }, [messages, targetUserId, connections, peerDirectory, myId]);
+    }, [messages, connectionState, targetUserId, peerDirectory, myId]);
 
-    // Handle initial targetUserId from URL
-    useEffect(() => {
-        if (targetUserId) {
-            setActiveConversationId(targetUserId);
-            setShowMobileChat(true);
-            markConversationAsRead(targetUserId);
-            // Focus composer
-            setTimeout(() => {
-                inputRef.current?.focus();
-            }, 100);
-        }
-    }, [targetUserId, markConversationAsRead]);
+    const activeConversationId = selectedConversationId
+        || targetUserId
+        || conversations.find((c) => c.connectionStatus === "connected")?.conversationId
+        || conversations[0]?.conversationId
+        || "";
 
-    // Automatically mark active conversation as read
     useEffect(() => {
         if (activeConversationId) {
             markConversationAsRead(activeConversationId);
         }
     }, [activeConversationId, markConversationAsRead]);
 
-    // Auto-scroll to bottom of chat
     const scrollToBottom = useCallback(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, []);
@@ -147,7 +186,6 @@ function MessagesPage() {
         scrollToBottom();
     }, [activeConversationId, messages, scrollToBottom]);
 
-    // Filter conversations by search term
     const filteredConversations = useMemo(() => {
         if (!searchQuery.trim()) return conversations;
         const q = searchQuery.toLowerCase().trim();
@@ -159,29 +197,58 @@ function MessagesPage() {
         });
     }, [conversations, searchQuery]);
 
-    // Active conversation details
     const activeConversation = useMemo(() => {
         return conversations.find((c) => c.conversationId === activeConversationId) || null;
     }, [conversations, activeConversationId]);
 
     const activePeer = activeConversation?.peer || peerDirectory.get(activeConversationId) || {
         id: activeConversationId,
-        name: "Student Collaborator",
+        name: "Student",
         role: "Student",
         avatar: "",
         availability: "open"
     };
 
+    const activeConnectionStatus = connectionState.statusByUserId[activeConversationId] || "none";
+    const isConnectedToActivePeer = activeConnectionStatus === "connected";
+
     const handleSelectConversation = (cId) => {
-        setActiveConversationId(cId);
+        setSelectedConversationId(cId);
         setShowMobileChat(true);
         markConversationAsRead(cId);
+    };
+
+    const handleConnectActivePeer = async () => {
+        if (!activePeer?.id || connectionActionBusy) return;
+        setConnectionActionBusy(true);
+        try {
+            if (activeConnectionStatus === "pending_incoming") {
+                const incoming = connectionState.incomingRequests.find((req) => req.studentId === activePeer.id);
+                if (incoming?.connectionId) {
+                    await acceptFirebaseConnectionRequest(myId, incoming.connectionId);
+                }
+                return;
+            }
+
+            const result = await sendFirebaseConnectionRequest(currentUser, activePeer, {
+                isPro,
+                weeklyCount: connectionState.weeklyCount,
+            });
+            if (!result.success && result.reason === "QUOTA_EXCEEDED") {
+                openUpgradeModal?.("Unlimited Connect Requests (Weekly Free limit of 5 reached)");
+            }
+        } catch (error) {
+            console.error("Connection action failed:", error);
+            alert(error?.message || "Could not update connection.");
+        } finally {
+            setConnectionActionBusy(false);
+        }
     };
 
     const handleSendMessage = (e) => {
         if (e) e.preventDefault();
         const text = messageInput.trim();
-        if (!text || !activeConversationId) return;
+        if (!text || !activeConversationId || !isConnectedToActivePeer) return;
 
         sendMessage({
             conversationId: activeConversationId,
@@ -215,7 +282,7 @@ function MessagesPage() {
     return (
         <div className="messages-page-wrapper" data-testid="messages-page">
             <div className="messages-hub-container">
-                {/* Left Panel: Conversations List */}
+                {/* Left Panel: Conversations & Firebase Students */}
                 <aside className={`conversations-sidebar ${showMobileChat ? "hidden-mobile" : ""}`}>
                     <div className="conversations-header">
                         <div className="conversations-title-row">
@@ -230,10 +297,10 @@ function MessagesPage() {
                             <input
                                 type="search"
                                 className="conversations-search-input"
-                                placeholder="Search conversations..."
+                                placeholder="Search Firebase students..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                aria-label="Search conversations"
+                                aria-label="Search students and conversations"
                             />
                         </div>
                     </div>
@@ -279,9 +346,13 @@ function MessagesPage() {
                                         <div className="conversation-details">
                                             <div className="conversation-name-time">
                                                 <h4 className="conversation-name">{conv.peer.name}</h4>
-                                                {conv.lastMessage && (
+                                                {conv.lastMessage ? (
                                                     <span className="conversation-time">
                                                         {formatRelativeTime(conv.lastMessage.timestamp)}
+                                                    </span>
+                                                ) : (
+                                                    <span className={`conv-status-pill is-${conv.connectionStatus}`}>
+                                                        {connectionStatusLabel(conv.connectionStatus)}
                                                     </span>
                                                 )}
                                             </div>
@@ -290,7 +361,9 @@ function MessagesPage() {
                                                 <p className="conversation-last-msg">
                                                     {conv.lastMessage
                                                         ? (conv.lastMessage.senderId === myId ? "You: " : "") + conv.lastMessage.text
-                                                        : "No messages yet — click to say hi!"}
+                                                        : conv.connectionStatus === "connected"
+                                                            ? "Connected — click to start chatting!"
+                                                            : "Connect to unlock messaging"}
                                                 </p>
                                                 {conv.unreadCount > 0 && (
                                                     <span className="conversation-unread-badge">
@@ -304,7 +377,7 @@ function MessagesPage() {
                             })
                         ) : (
                             <div className="conversations-empty-list">
-                                {searchQuery ? "No matching conversations found." : "No conversations yet."}
+                                {searchQuery ? "No matching students found." : "No other student accounts in Firebase yet."}
                             </div>
                         )}
                     </div>
@@ -345,123 +418,192 @@ function MessagesPage() {
                                         </span>
                                     </div>
                                     <p className="chat-peer-role">
-                                        {activePeer.role || activePeer.major || "Peer Member"}
+                                        {activePeer.role || activePeer.major || "Student"}
                                         {activePeer.college ? ` • ${activePeer.college}` : ""}
                                     </p>
                                 </div>
                             </div>
 
                             <div className="chat-header-actions">
-                                <button
-                                    type="button"
-                                    className="chat-action-btn"
-                                    onClick={handleScheduleCollab}
-                                    title="Schedule 1-on-1 collaboration in Planner"
-                                >
-                                    <i className="bi bi-calendar-event"></i>
-                                    <span>Schedule Collab</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="chat-action-btn"
-                                    onClick={() => clearConversation(activeConversationId)}
-                                    title="Clear conversation history"
-                                >
-                                    <i className="bi bi-trash3"></i>
-                                </button>
+                                {isConnectedToActivePeer ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            className="chat-action-btn"
+                                            onClick={handleScheduleCollab}
+                                            title="Schedule 1-on-1 collaboration in Planner"
+                                        >
+                                            <i className="bi bi-calendar-event"></i>
+                                            <span>Schedule Collab</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="chat-action-btn"
+                                            onClick={() => clearConversation(activeConversationId)}
+                                            title="Clear conversation history"
+                                        >
+                                            <i className="bi bi-trash3"></i>
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="chat-connect-btn"
+                                        disabled={connectionActionBusy || activeConnectionStatus === "pending_outgoing"}
+                                        onClick={handleConnectActivePeer}
+                                    >
+                                        <i className={
+                                            activeConnectionStatus === "pending_incoming"
+                                                ? "bi bi-person-check"
+                                                : activeConnectionStatus === "pending_outgoing"
+                                                    ? "bi bi-hourglass-split"
+                                                    : "bi bi-person-plus"
+                                        } />
+                                        <span>
+                                            {activeConnectionStatus === "pending_incoming"
+                                                ? "Accept Request"
+                                                : activeConnectionStatus === "pending_outgoing"
+                                                    ? "Request Sent"
+                                                    : "Connect"}
+                                        </span>
+                                    </button>
+                                )}
                             </div>
                         </header>
 
-                        {/* Stream */}
-                        <div className="chat-messages-stream" data-testid="chat-messages-stream">
-                            <div className="chat-intro-banner">
-                                {activePeer.avatar && (
-                                    <img
-                                        src={activePeer.avatar}
-                                        alt={activePeer.name}
-                                        className="chat-intro-avatar"
-                                    />
-                                )}
-                                <h3>{activePeer.name}</h3>
-                                <p>This is the beginning of your direct conversation on TalentForge.</p>
-                            </div>
-
-                            {activeConversation?.messages?.map((msg) => {
-                                const isMe = msg.senderId === myId;
-                                return (
-                                    <div
-                                        key={msg.id}
-                                        className={`chat-bubble-row ${isMe ? "sent" : "received"}`}
-                                    >
-                                        <div className="chat-bubble">
-                                            {msg.text}
-                                        </div>
-                                        <span className="chat-bubble-time">
-                                            {formatRelativeTime(msg.timestamp)}
-                                        </span>
+                        {/* Stream or Connection Gate */}
+                        {isConnectedToActivePeer ? (
+                            <>
+                                <div className="chat-messages-stream" data-testid="chat-messages-stream">
+                                    <div className="chat-intro-banner">
+                                        {activePeer.avatar && (
+                                            <img
+                                                src={activePeer.avatar}
+                                                alt={activePeer.name}
+                                                className="chat-intro-avatar"
+                                            />
+                                        )}
+                                        <h3>{activePeer.name}</h3>
+                                        <p>You are connected on TalentForge. Start collaborating!</p>
                                     </div>
-                                );
-                            })}
-                            <div ref={messagesEndRef} />
-                        </div>
 
-                        {/* Composer */}
-                        <footer className="chat-composer-section">
-                            <div className="chat-suggestion-chips">
-                                <button
-                                    type="button"
-                                    className="chat-suggestion-chip"
-                                    onClick={() => handleSuggestionClick("Interested in collaborating on a project together!")}
-                                >
-                                    👋 Project Collaboration
-                                </button>
-                                <button
-                                    type="button"
-                                    className="chat-suggestion-chip"
-                                    onClick={() => handleSuggestionClick("Let's schedule a quick call this week!")}
-                                >
-                                    ☕ Schedule Chat
-                                </button>
-                                <button
-                                    type="button"
-                                    className="chat-suggestion-chip"
-                                    onClick={() => handleSuggestionClick("Thanks for connecting with me on TalentForge!")}
-                                >
-                                    ✨ Thanks for connecting!
-                                </button>
+                                    {activeConversation?.messages?.map((msg) => {
+                                        const isMe = msg.senderId === myId;
+                                        return (
+                                            <div
+                                                key={msg.id}
+                                                className={`chat-bubble-row ${isMe ? "sent" : "received"}`}
+                                            >
+                                                <div className="chat-bubble">
+                                                    {msg.text}
+                                                </div>
+                                                <span className="chat-bubble-time">
+                                                    {formatRelativeTime(msg.timestamp)}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                    <div ref={messagesEndRef} />
+                                </div>
+
+                                <footer className="chat-composer-section">
+                                    <div className="chat-suggestion-chips">
+                                        <button
+                                            type="button"
+                                            className="chat-suggestion-chip"
+                                            onClick={() => handleSuggestionClick("Interested in collaborating on a project together!")}
+                                        >
+                                            👋 Project Collaboration
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="chat-suggestion-chip"
+                                            onClick={() => handleSuggestionClick("Let's schedule a quick call this week!")}
+                                        >
+                                            ☕ Schedule Chat
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="chat-suggestion-chip"
+                                            onClick={() => handleSuggestionClick("Thanks for connecting with me on TalentForge!")}
+                                        >
+                                            ✨ Thanks for connecting!
+                                        </button>
+                                    </div>
+
+                                    <form onSubmit={handleSendMessage} className="chat-composer-form">
+                                        <textarea
+                                            ref={inputRef}
+                                            className="chat-textarea"
+                                            rows={1}
+                                            value={messageInput}
+                                            onChange={(e) => setMessageInput(e.target.value)}
+                                            onKeyDown={handleKeyDown}
+                                            placeholder="Write a message... (Press Enter to send)"
+                                            aria-label="Message input"
+                                            maxLength={800}
+                                        />
+                                        <button
+                                            type="submit"
+                                            className="chat-send-btn"
+                                            disabled={!messageInput.trim()}
+                                            aria-label="Send message"
+                                            data-testid="chat-send-btn"
+                                        >
+                                            <i className="bi bi-send-fill"></i>
+                                        </button>
+                                    </form>
+                                </footer>
+                            </>
+                        ) : (
+                            <div className="chat-connection-gate" data-testid="chat-connection-gate">
+                                <div className="chat-empty-icon">
+                                    <i className={
+                                        activeConnectionStatus === "pending_incoming"
+                                            ? "bi bi-person-check"
+                                            : activeConnectionStatus === "pending_outgoing"
+                                                ? "bi bi-hourglass-split"
+                                                : "bi bi-people"
+                                    } />
+                                </div>
+                                <h3>
+                                    {activeConnectionStatus === "pending_incoming"
+                                        ? `${activePeer.name} wants to connect`
+                                        : activeConnectionStatus === "pending_outgoing"
+                                            ? `Connection request sent to ${activePeer.name}`
+                                            : `Connect with ${activePeer.name} to message`}
+                                </h3>
+                                <p>
+                                    {activeConnectionStatus === "pending_incoming"
+                                        ? "Accept their connection request to unlock direct messaging."
+                                        : activeConnectionStatus === "pending_outgoing"
+                                            ? "Once they accept your request, you can message each other in real time."
+                                            : "Only connected students can message each other on TalentForge."}
+                                </p>
+                                {activeConnectionStatus !== "pending_outgoing" && (
+                                    <button
+                                        type="button"
+                                        className="chat-gate-btn"
+                                        disabled={connectionActionBusy}
+                                        onClick={handleConnectActivePeer}
+                                    >
+                                        {connectionActionBusy
+                                            ? "Updating..."
+                                            : activeConnectionStatus === "pending_incoming"
+                                                ? "Accept & Start Messaging"
+                                                : "Send Connection Request"}
+                                    </button>
+                                )}
                             </div>
-
-                            <form onSubmit={handleSendMessage} className="chat-composer-form">
-                                <textarea
-                                    ref={inputRef}
-                                    className="chat-textarea"
-                                    rows={1}
-                                    value={messageInput}
-                                    onChange={(e) => setMessageInput(e.target.value)}
-                                    onKeyDown={handleKeyDown}
-                                    placeholder="Write a message... (Press Enter to send)"
-                                    aria-label="Message input"
-                                    maxLength={800}
-                                />
-                                <button
-                                    type="submit"
-                                    className="chat-send-btn"
-                                    disabled={!messageInput.trim()}
-                                    aria-label="Send message"
-                                    data-testid="chat-send-btn"
-                                >
-                                    <i className="bi bi-send-fill"></i>
-                                </button>
-                            </form>
-                        </footer>
+                        )}
                     </main>
                 ) : (
                     <div className="chat-empty-panel">
                         <div className="chat-empty-icon">
                             <i className="bi bi-chat-heart"></i>
                         </div>
-                        <h3>Select a conversation</h3>
-                        <p>Choose a colleague from the list on the left to start messaging and collaborating.</p>
+                        <h3>Select a student</h3>
+                        <p>Choose a connected student or send a connection request from the list on the left.</p>
                     </div>
                 )}
             </div>

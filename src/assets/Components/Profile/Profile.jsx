@@ -13,6 +13,7 @@ import EditProfileModal from "./EditProfileModal";
 import "./Profile.css";
 import { useUser } from "../../../context/UserContext";
 import { syncStudentProfileProjects } from "../../../services/studentProfileProjectService";
+import { syncOwnStudentProfile } from "../../../services/studentDirectoryService";
 function Profile() {
     const { currentUser: user, updateCurrentUser } = useUser();
     const [activeTab, setActiveTab] = useState("Overview");
@@ -202,7 +203,18 @@ useEffect(() => {
         } catch (e) {
             console.error("Failed to save profile to localStorage:", e);
         }
-    }, [profile, profileStorageKey]);
+        if (user?.uid && String(user?.role || "").toUpperCase() === "STUDENT") {
+            syncOwnStudentProfile(user, {
+                ...profile,
+                avatar: user?.avatar || user?.profileImage || user?.photoURL || profile?.avatar || "",
+                projects,
+                education,
+                experiences,
+            }).catch((syncError) => {
+                console.error("Failed to sync student profile directory:", syncError);
+            });
+        }
+    }, [profile, profileStorageKey, projects, education, experiences, user]);
 
     useEffect(() => {
         if (projectsOwnerKey !== userKey) {

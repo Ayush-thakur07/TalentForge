@@ -1,21 +1,17 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../../../context/UserContext";
-import { studentData } from "../../../../data/students";
 import {
-    getUserKey,
-    getActiveConnections,
-    getConnectionRequests,
-    getIncomingRequests,
-    acceptIncomingRequest,
-    declineIncomingRequest,
-    sendOutgoingRequest,
-    cancelOutgoingRequest,
-    removeConnection,
     exportConnectionsToCSV,
     exportConnectionsToJSON,
-    getWeekStart
 } from "../../../../services/connectionsService";
+import { subscribeStudentDirectory } from "../../../../services/studentDirectoryService";
+import {
+    acceptFirebaseConnectionRequest,
+    removeOrDeclineFirebaseConnection,
+    sendFirebaseConnectionRequest,
+    subscribeUserConnections,
+} from "../../../../services/firebaseConnectionsService";
 import ConnectionCard from "./ConnectionCard";
 import ContactModal from "./ContactModal";
 import "./ConnectionsPage.css";
@@ -23,10 +19,13 @@ import "./ConnectionsPage.css";
 function ConnectionsPage() {
     const navigate = useNavigate();
     const { currentUser, isPro, openUpgradeModal } = useUser();
-    const userKey = getUserKey(currentUser);
-    const [activeConnections, setActiveConnections] = useState(() => getActiveConnections(userKey));
-    const [connectionRequests, setConnectionRequests] = useState(() => getConnectionRequests(userKey));
-    const [incomingRequests, setIncomingRequests] = useState(() => getIncomingRequests(userKey));
+    const currentUserUid = currentUser?.uid || currentUser?.id || "";
+
+    const [directoryStudents, setDirectoryStudents] = useState([]);
+    const [activeConnections, setActiveConnections] = useState([]);
+    const [incomingRequests, setIncomingRequests] = useState([]);
+    const [outgoingRequests, setOutgoingRequests] = useState([]);
+    const [weeklyCount, setWeeklyCount] = useState(0);
 
     const [activeTab, setActiveTab] = useState("connected");
     const [searchQuery, setSearchQuery] = useState("");
@@ -37,37 +36,35 @@ function ConnectionsPage() {
     const [isContactOpen, setIsContactOpen] = useState(false);
     const [connectingStudentId, setConnectingStudentId] = useState(null);
 
-    // Refresh state from storage when userKey changes or on external updates
-    const refreshAllState = useCallback(() => {
-        setActiveConnections(getActiveConnections(userKey));
-        setConnectionRequests(getConnectionRequests(userKey));
-        setIncomingRequests(getIncomingRequests(userKey));
-    }, [userKey]);
+    useEffect(() => {
+        if (!currentUserUid) return undefined;
+        const unsubscribe = subscribeStudentDirectory(
+            currentUser,
+            (students) => setDirectoryStudents(students),
+            (error) => console.error("Failed to load student directory:", error),
+        );
+        return unsubscribe;
+    }, [currentUser, currentUserUid]);
 
     useEffect(() => {
-        refreshAllState();
-    }, [refreshAllState]);
+        const unsubscribe = subscribeUserConnections(
+            currentUserUid,
+            (state) => {
+                setActiveConnections(state.activeConnections);
+                setIncomingRequests(state.incomingRequests);
+                setOutgoingRequests(state.outgoingRequests);
+                setWeeklyCount(state.weeklyCount);
+            },
+            (error) => console.error("Failed to load Firebase connections:", error),
+        );
+        return unsubscribe;
+    }, [currentUserUid]);
 
-    // Cross-tab and inter-component sync via window events
-    useEffect(() => {
-        const handleSync = () => {
-            refreshAllState();
-        };
+    // Kept for backwards-compatibility with any child references expecting connectionRequests shape
+    const connectionRequests = useMemo(() => ({
+        connectedIds: outgoingRequests.map((req) => req.id),
+    }), [outgoingRequests]);
 
-        window.addEventListener("connectionsUpdated", handleSync);
-        window.addEventListener("storage", handleSync);
-
-        return () => {
-            window.removeEventListener("connectionsUpdated", handleSync);
-            window.removeEventListener("storage", handleSync);
-        };
-    }, [refreshAllState]);
-
-    // Quota statistics
-    const currentWeek = getWeekStart();
-    const weeklyCount = connectionRequests.weekStart === currentWeek
-        ? (connectionRequests.weeklyIds?.length || 0)
-        : 0;
     const freeQuotaRemaining = Math.max(0, 5 - weeklyCount);
 
     // Contact handlers: navigate directly to Messages tab with recipient preselected
@@ -83,49 +80,70 @@ function ConnectionsPage() {
     }, []);
 
     // Connection actions
-    const handleRemoveConnection = useCallback((connectionId) => {
-        removeConnection(userKey, connectionId);
-        setActiveConnections(getActiveConnections(userKey));
-    }, [userKey]);
-
-    const handleAcceptIncoming = useCallback((requestId) => {
-        acceptIncomingRequest(userKey, requestId);
-        refreshAllState();
-    }, [userKey, refreshAllState]);
-
-    const handleDeclineIncoming = useCallback((requestId) => {
-        declineIncomingRequest(userKey, requestId);
-        setIncomingRequests(getIncomingRequests(userKey));
-    }, [userKey]);
-
-    const handleCancelOutgoing = useCallback((studentId) => {
-        cancelOutgoingRequest(userKey, studentId);
-        setConnectionRequests(getConnectionRequests(userKey));
-    }, [userKey]);
-
-    const handleConnectStudent = useCallback((student) => {
-        setConnectingStudentId(student.id);
-
-        const result = sendOutgoingRequest(userKey, student, isPro);
-        setConnectingStudentId(null);
-
-        if (!result.success) {
-            if (result.reason === "QUOTA_EXCEEDED") {
-                if (typeof openUpgradeModal === "function") {
-                    openUpgradeModal("Unlimited Connect Requests (Weekly Free limit of 5 reached)");
-                } else {
-                    alert("You have reached your weekly limit of 5 connection requests. Upgrade to Pro for unlimited requests!");
-                }
-            } else if (result.reason === "ALREADY_CONNECTED") {
-                alert(`You are already connected with ${student.name}.`);
-            } else if (result.reason === "ALREADY_REQUESTED") {
-                alert(`You have already sent a connection request to ${student.name}.`);
-            }
-            return;
+    const handleRemoveConnection = useCallback(async (targetId) => {
+        const match = activeConnections.find((c) => c.id === targetId || c.connectionId === targetId);
+        if (!match?.connectionId) return;
+        try {
+            await removeOrDeclineFirebaseConnection(match.connectionId);
+        } catch (error) {
+            console.error("Failed to remove connection:", error);
         }
+    }, [activeConnections]);
 
-        refreshAllState();
-    }, [userKey, isPro, openUpgradeModal, refreshAllState]);
+    const handleAcceptIncoming = useCallback(async (requestId) => {
+        try {
+            await acceptFirebaseConnectionRequest(currentUserUid, requestId);
+        } catch (error) {
+            console.error("Failed to accept connection request:", error);
+        }
+    }, [currentUserUid]);
+
+    const handleDeclineIncoming = useCallback(async (requestId) => {
+        try {
+            await removeOrDeclineFirebaseConnection(requestId);
+        } catch (error) {
+            console.error("Failed to decline connection request:", error);
+        }
+    }, []);
+
+    const handleCancelOutgoing = useCallback(async (targetId) => {
+        const match = outgoingRequests.find((r) => r.id === targetId || r.connectionId === targetId);
+        if (!match?.connectionId) return;
+        try {
+            await removeOrDeclineFirebaseConnection(match.connectionId);
+        } catch (error) {
+            console.error("Failed to cancel connection request:", error);
+        }
+    }, [outgoingRequests]);
+
+    const handleConnectStudent = useCallback(async (student) => {
+        setConnectingStudentId(student.id);
+        try {
+            const result = await sendFirebaseConnectionRequest(currentUser, student, {
+                isPro,
+                weeklyCount,
+            });
+
+            if (!result.success) {
+                if (result.reason === "QUOTA_EXCEEDED") {
+                    if (typeof openUpgradeModal === "function") {
+                        openUpgradeModal("Unlimited Connect Requests (Weekly Free limit of 5 reached)");
+                    } else {
+                        alert("You have reached your weekly limit of 5 connection requests. Upgrade to Pro for unlimited requests!");
+                    }
+                } else if (result.reason === "ALREADY_CONNECTED") {
+                    alert(`You are already connected with ${student.name}.`);
+                } else if (result.reason === "ALREADY_REQUESTED") {
+                    alert(`You have already sent a connection request to ${student.name}.`);
+                }
+            }
+        } catch (error) {
+            console.error("Failed to send connection request:", error);
+            alert(error?.message || "Could not send connection request.");
+        } finally {
+            setConnectingStudentId(null);
+        }
+    }, [currentUser, isPro, weeklyCount, openUpgradeModal]);
 
     // Export actions
     const handleExportCSV = () => {
@@ -159,7 +177,7 @@ function ConnectionsPage() {
         let list = [...activeConnections];
 
         if (searchQuery.trim()) {
-            const query = searchQuery.toLowerCase().trim();
+            const queryText = searchQuery.toLowerCase().trim();
             list = list.filter((c) => {
                 const name = (c.name || "").toLowerCase();
                 const role = (c.role || "").toLowerCase();
@@ -167,11 +185,11 @@ function ConnectionsPage() {
                 const major = (c.major || "").toLowerCase();
                 const skills = Array.isArray(c.skills) ? c.skills.map((s) => s.toLowerCase()).join(" ") : "";
                 return (
-                    name.includes(query) ||
-                    role.includes(query) ||
-                    college.includes(query) ||
-                    major.includes(query) ||
-                    skills.includes(query)
+                    name.includes(queryText) ||
+                    role.includes(queryText) ||
+                    college.includes(queryText) ||
+                    major.includes(queryText) ||
+                    skills.includes(queryText)
                 );
             });
         }
@@ -192,36 +210,28 @@ function ConnectionsPage() {
         return list;
     }, [activeConnections, searchQuery, filterAvailability, sortOrder]);
 
-    // Pending requests with resolved student data
-    const pendingStudents = useMemo(() => {
-        const ids = connectionRequests.connectedIds || [];
-        return ids.map((id) => {
-            const found = studentData.find((s) => s.id === id);
-            return found || {
-                id,
-                name: "Student",
-                role: "Peer Collaborator",
-                college: "Campus Member",
-                availability: "open"
-            };
-        });
-    }, [connectionRequests.connectedIds]);
+    // Pending outgoing requests
+    const pendingStudents = useMemo(() => outgoingRequests, [outgoingRequests]);
 
-    // Discover peer suggestions (not connected & not requested)
+    // Discover peer suggestions from Firebase directory (not connected & not requested)
     const suggestedStudents = useMemo(() => {
         const connectedIdSet = new Set(activeConnections.map((c) => c.id));
-        const requestedIdSet = new Set(connectionRequests.connectedIds || []);
+        const requestedIdSet = new Set(outgoingRequests.map((r) => r.id));
         const incomingIdSet = new Set(incomingRequests.map((i) => i.studentId));
+        const myEmail = String(currentUser?.email || "").trim().toLowerCase();
 
-        return studentData.filter((student) => {
-            const isUser = student.id === currentUser?.uid || student.id === currentUser?.id;
+        return directoryStudents.filter((student) => {
+            const studentEmail = String(student.email || "").trim().toLowerCase();
+            const isUser = student.id === currentUserUid
+                || student.uid === currentUserUid
+                || (myEmail && studentEmail && studentEmail === myEmail);
             if (isUser) return false;
             if (connectedIdSet.has(student.id)) return false;
             if (requestedIdSet.has(student.id)) return false;
             if (incomingIdSet.has(student.id)) return false;
             return true;
         });
-    }, [activeConnections, connectionRequests.connectedIds, incomingRequests, currentUser]);
+    }, [directoryStudents, activeConnections, outgoingRequests, incomingRequests, currentUserUid, currentUser?.email]);
 
     return (
         <div className="connections-page" data-testid="connections-page">

@@ -200,6 +200,7 @@ function analyzeCommits(commits, studentName) {
       cadenceLabel: "No commits found",
       aiDumpRisk: "HIGH",
       aiDumpReason: "Repository has no commits in the default branch.",
+      timelineNodes: [],
       contributors: [],
       studentCommitShare: null,
     };
@@ -234,6 +235,23 @@ function analyzeCommits(commits, studentName) {
   const activeDays = dayCounts.size;
   const maxSingleDayCount = Math.max(...dayCounts.values(), 0);
   const maxSingleDayShare = Math.round((maxSingleDayCount / totalCommits) * 100);
+
+  const sortedDays = [...dayCounts.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const minMs = sortedDays.length > 0 ? Date.parse(sortedDays[0][0]) : 0;
+  const maxMs = sortedDays.length > 0 ? Date.parse(sortedDays[sortedDays.length - 1][0]) : 0;
+  const spanMs = Math.max(1, maxMs - minMs);
+
+  const timelineNodes = sortedDays.map(([date, count], index) => {
+    const position = sortedDays.length === 1
+      ? 12
+      : Math.round(6 + ((Date.parse(date) - minMs) / spanMs) * 88);
+    return {
+      id: `${date}-${index}`,
+      date,
+      count,
+      position,
+    };
+  });
 
   let aiDumpRisk = "LOW";
   let cadenceLabel = `Iterative (${activeDays} active ${activeDays === 1 ? "day" : "days"}, ${totalCommits} commits)`;
@@ -276,6 +294,7 @@ function analyzeCommits(commits, studentName) {
     cadenceLabel,
     aiDumpRisk,
     aiDumpReason,
+    timelineNodes,
     contributors,
     studentCommitShare,
   };

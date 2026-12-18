@@ -4,6 +4,8 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useUser } from './UserContext';
+import { subscribeUserConnections } from '../services/firebaseConnectionsService';
+import { subscribeToFirestoreMessages } from '../services/messagesService';
 
 const NotificationContext = createContext();
 const STORAGE_PREFIX = 'talentforge_notifications_v1';
@@ -168,6 +170,172 @@ function NotificationStore({ storageKey, currentUser, children }) {
             console.error('Failed to process post notifications:', error);
         }
     }, [posts, postStatus, currentUser]);
+
+    // Real-time connection request & acceptance notifications from Firebase.
+    useEffect(() => {
+        if (!currentUser?.uid) return undefined;
+        const seenKey = `${STORAGE_PREFIX}_seen_connections_${getUserKey(currentUser)}`;
+
+        const readSeen = () => {
+            try {
+                const raw = localStorage.getItem(seenKey);
+                const parsed = raw ? JSON.parse(raw) : null;
+                return Array.isArray(parsed) ? new Set(parsed) : null;
+            } catch {
+                return null;
+            }
+        };
+
+        const unsubscribe = subscribeUserConnections(
+            currentUser.uid,
+            (state) => {
+                const incomingIds = state.incomingRequests.map((req) => `conn_req_${req.id}`);
+                const acceptedIds = state.activeConnections.map((conn) => `conn_acc_${conn.connectionId || conn.id}`);
+                const allEventIds = [...incomingIds, ...acceptedIds];
+
+                let seenSet = readSeen();
+                if (seenSet === null) {
+                    // Record existing accepted connections on first load; still notify for pending incoming invites.
+                    seenSet = new Set(acceptedIds);
+                    try {
+                        localStorage.setItem(seenKey, JSON.stringify([...seenSet]));
+                    } catch {
+                        // Ignore storage quota errors
+                    }
+                }
+
+                const additions = [];
+                state.incomingRequests.forEach((req) => {
+                    const eventId = `conn_req_${req.id}`;
+                    if (!seenSet.has(eventId)) {
+                        seenSet.add(eventId);
+                        additions.push({
+                            id: eventId,
+                            type: 'connections',
+                            category: 'connections',
+                            title: 'New Connection Request',
+                            message: `${req.student?.name || 'A student'} sent you a connection request.`,
+                            read: false,
+                            createdAt: req.timestamp || new Date().toISOString(),
+                            actionUrl: '/connections',
+                        });
+                    }
+                });
+
+                state.activeConnections.forEach((conn) => {
+                    const eventId = `conn_acc_${conn.connectionId || conn.id}`;
+                    if (!seenSet.has(eventId)) {
+                        seenSet.add(eventId);
+                        additions.push({
+                            id: eventId,
+                            type: 'connections',
+                            category: 'connections',
+                            title: 'Connection Accepted',
+                            message: `You are now connected with ${conn.name || 'a student'}. You can message each other!`,
+                            read: false,
+                            createdAt: conn.connectedAt || new Date().toISOString(),
+                            actionUrl: `/messages?user=${encodeURIComponent(conn.id)}`,
+                        });
+                    }
+                });
+
+                try {
+                    localStorage.setItem(seenKey, JSON.stringify([...seenSet, ...allEventIds]));
+                } catch {
+                    // Ignore storage quota errors
+                }
+
+                if (additions.length > 0) {
+                    setNotifications((previous) => {
+                        const existingIds = new Set(previous.map((item) => item.id));
+                        const unique = additions.filter((item) => !existingIds.has(item.id));
+                        return unique.length > 0 ? [...unique, ...previous] : previous;
+                    });
+                }
+            },
+            (error) => {
+                console.error('Connection notification listener error:', error);
+            },
+        );
+
+        return unsubscribe;
+    }, [currentUser]);
+
+    // Real-time incoming message notifications from Firebase.
+    useEffect(() => {
+        const accountStatus = String(currentUser?.status || currentUser?.accountStatus || '').toUpperCase();
+        const canListen = Boolean(
+            currentUser?.uid
+            && currentUser?.emailVerified === true
+            && ['ACTIVE', 'APPROVED'].includes(accountStatus),
+        );
+        if (!canListen) return undefined;
+
+        const seenKey = `${STORAGE_PREFIX}_seen_messages_${getUserKey(currentUser)}`;
+        const readSeen = () => {
+            try {
+                const raw = localStorage.getItem(seenKey);
+                const parsed = raw ? JSON.parse(raw) : null;
+                return Array.isArray(parsed) ? new Set(parsed) : null;
+            } catch {
+                return null;
+            }
+        };
+
+        const unsubscribe = subscribeToFirestoreMessages(
+            (firestoreList) => {
+                if (!Array.isArray(firestoreList)) return;
+                const incoming = firestoreList.filter(
+                    (msg) => msg.id && msg.senderId && msg.senderId !== currentUser.uid,
+                );
+                if (incoming.length === 0) return;
+
+                let seenSet = readSeen();
+                if (seenSet === null) {
+                    // Initial load: record existing message IDs without flooding notifications.
+                    seenSet = new Set(incoming.map((msg) => msg.id));
+                    try {
+                        localStorage.setItem(seenKey, JSON.stringify([...seenSet]));
+                    } catch {
+                        // Ignore storage quota errors
+                    }
+                    return;
+                }
+
+                const newMessages = incoming.filter((msg) => !seenSet.has(msg.id));
+                if (newMessages.length === 0) return;
+
+                newMessages.forEach((msg) => seenSet.add(msg.id));
+                try {
+                    localStorage.setItem(seenKey, JSON.stringify([...seenSet]));
+                } catch {
+                    // Ignore storage quota errors
+                }
+
+                const additions = newMessages.map((msg) => ({
+                    id: `msg_notif_${msg.id}`,
+                    type: 'messages',
+                    category: 'messages',
+                    title: `New message from ${msg.senderName || 'Student'}`,
+                    message: String(msg.text || '').slice(0, 120),
+                    read: false,
+                    createdAt: msg.timestamp || new Date().toISOString(),
+                    actionUrl: `/messages?user=${encodeURIComponent(msg.senderId)}`,
+                }));
+
+                setNotifications((previous) => {
+                    const existingIds = new Set(previous.map((item) => item.id));
+                    const unique = additions.filter((item) => !existingIds.has(item.id));
+                    return unique.length > 0 ? [...unique, ...previous] : previous;
+                });
+            },
+            (error) => {
+                console.error('Message notification listener error:', error);
+            },
+        );
+
+        return unsubscribe;
+    }, [currentUser]);
 
     const unreadCount = notifications.filter(
         (notification) => !notification.read

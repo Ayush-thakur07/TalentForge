@@ -51,6 +51,13 @@ function ConnectionCard({
         navigate(`/schedule?collabWith=${studentName}`);
     };
 
+    const handleViewProfile = () => {
+        const targetUid = student.uid || student.id;
+        if (targetUid) {
+            navigate(`/profile/${encodeURIComponent(targetUid)}`);
+        }
+    };
+
     return (
         <article className={`connection-card connection-card-${variant}`}>
             <div className="connection-card-header">
@@ -78,7 +85,13 @@ function ConnectionCard({
 
                 <div className="connection-card-info">
                     <div className="connection-name-row">
-                        <h3 className="connection-card-name">{name}</h3>
+                        <h3
+                            className="connection-card-name"
+                            style={{ cursor: "pointer" }}
+                            onClick={handleViewProfile}
+                        >
+                            {name}
+                        </h3>
                         <span className={`connection-avail-badge ${student.availability || "open"}`}>
                             {availability}
                         </span>

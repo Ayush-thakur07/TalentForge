@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useUser } from "../../../../context/UserContext";
 import { useTranslation } from "react-i18next";
 import "./BrowseStudents.css";
@@ -10,101 +10,95 @@ function getMatchColor(score) {
     return { background: "#fee2e2", color: "#991b1b" };
 }
 
-function getConnectionStorageKey(user) {
-    const userKey = user?.uid || user?.id || user?.email;
-    return userKey ? `talentforge_connection_requests_${encodeURIComponent(userKey)}` : null;
-}
-
-function getWeekStart() {
-    const date = new Date();
-    const daysSinceMonday = (date.getUTCDay() + 6) % 7;
-    date.setUTCDate(date.getUTCDate() - daysSinceMonday);
-    return date.toISOString().slice(0, 10);
-}
-
-function readConnections(storageKey) {
-    if (!storageKey) return { connectedIds: [], weekStart: "", weeklyIds: [] };
-    try {
-        const stored = JSON.parse(localStorage.getItem(storageKey) || "{}");
-        return {
-            connectedIds: Array.isArray(stored.connectedIds) ? stored.connectedIds : [],
-            weekStart: typeof stored.weekStart === "string" ? stored.weekStart : "",
-            weeklyIds: Array.isArray(stored.weeklyIds) ? stored.weeklyIds : []
-        };
-    } catch {
-        return { connectedIds: [], weekStart: "", weeklyIds: [] };
-    }
-}
-
-function StudentCard({ student, matchScore }) {
+function StudentCard({
+    student,
+    matchScore,
+    connectionStatus = "none",
+    connecting = false,
+    onConnect,
+}) {
+    const navigate = useNavigate();
     const { t } = useTranslation();
-    const { currentUser, isPro, openUpgradeModal } = useUser();
-    const connectionStorageKey = getConnectionStorageKey(currentUser);
-    const formattedScore = typeof matchScore === "number" ? t("students.profileMatch", { score: matchScore, defaultValue: `${matchScore}% Profile Match` }) : null;
-    const matchColor = typeof matchScore === "number" ? getMatchColor(matchScore) : null;
-
-    const [isConnected, setIsConnected] = useState(() => {
-        return readConnections(connectionStorageKey).connectedIds.includes(student.id);
-    });
-
-    const handleConnect = () => {
-        if (isConnected) return;
-
-        const connections = readConnections(connectionStorageKey);
-        if (connections.connectedIds.includes(student.id)) {
-            setIsConnected(true);
-            return;
-        }
-
-        const weekStart = getWeekStart();
-        const weeklyIds = connections.weekStart === weekStart ? connections.weeklyIds : [];
-
-        // Restriction: Free users have a 5 connections limit per week
-        if (!isPro && weeklyIds.length >= 5) {
-            openUpgradeModal("Unlimited Connect Requests (Weekly Free limit of 5 reached)");
-            return;
-        }
-
-        const updated = {
-            connectedIds: [...connections.connectedIds, student.id],
-            weekStart,
-            weeklyIds: [...weeklyIds, student.id]
-        };
-        try {
-            localStorage.setItem(connectionStorageKey, JSON.stringify(updated));
-            if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("connectionsUpdated", { detail: { updated } }));
-            }
-        } catch (error) {
-            console.error("Failed to save connection request:", error);
-            window.alert("Your connection request couldn't be saved. Please try again.");
-            return;
-        }
-        setIsConnected(true);
-
-        const freeRemaining = 5 - updated.weeklyIds.length;
-        if (!isPro) {
-            window.alert(`Connection request sent to ${student.name}! (${freeRemaining >= 0 ? freeRemaining : 0} free requests remaining this week)`);
-        } else {
-            window.alert(`Connection request sent to ${student.name}! (Unlimited Pro Member)`);
+    const { isPro } = useUser();
+    const targetUid = student.uid || student.id;
+    const handleOpenProfile = () => {
+        if (targetUid) {
+            navigate(`/profile/${encodeURIComponent(targetUid)}`);
         }
     };
+    const isMentor = Boolean(student.isMentor || String(student.role || "").toUpperCase() === "MENTOR");
+    const formattedScore = !isMentor && typeof matchScore === "number"
+        ? t("students.profileMatch", { score: matchScore, defaultValue: `${matchScore}% Profile Match` })
+        : null;
+    const matchColor = formattedScore ? getMatchColor(matchScore) : null;
+
+    const isConnected = connectionStatus === "connected";
+    const isPendingOutgoing = connectionStatus === "pending_outgoing";
+    const isPendingIncoming = connectionStatus === "pending_incoming";
+    const isBusyOrDone = connecting || isConnected || isPendingOutgoing;
 
     const availabilityText = student.availability
         ? t(`students.availability.${student.availability}`, student.availability.replace(/_/g, " "))
         : "";
 
+    const avatarSrc = student.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name || "Student")}&background=4f46e5&color=fff`;
+
+    const connectTitle = isConnected
+        ? t("students.connected", "Connected")
+        : isPendingOutgoing
+            ? t("students.connectionSent", "Connection Request Sent")
+            : isPendingIncoming
+                ? "Accept incoming connection request"
+                : isPro
+                    ? `${t("students.connect", "Connect")} (Unlimited Pro)`
+                    : `${t("students.connect", "Connect")} (Free: 5/week)`;
+
+    const connectIcon = isConnected
+        ? "bi bi-check-lg"
+        : isPendingOutgoing
+            ? "bi bi-hourglass-split"
+            : isPendingIncoming
+                ? "bi bi-person-check"
+                : "bi bi-person-plus";
+
     return (
         <div className="student-card">
-            <div className="student-card-header">
+            <div
+                className="student-card-header"
+                role="button"
+                tabIndex={0}
+                onClick={handleOpenProfile}
+                onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleOpenProfile();
+                    }
+                }}
+                style={{ cursor: "pointer" }}
+            >
                 <img
-                    src={student.avatar}
+                    src={avatarSrc}
                     alt={student.name}
                     className="student-avatar"
                 />
                 <div className="student-header-info">
                     <div className="student-name-row">
                         <h3 className="student-name">{student.name}</h3>
+                        {isMentor && (
+                            <span
+                                className="mentor-role-badge"
+                                style={{
+                                    background: "rgba(99, 102, 241, 0.14)",
+                                    color: "#4f46e5",
+                                    fontSize: "11px",
+                                    fontWeight: 600,
+                                    padding: "2px 8px",
+                                    borderRadius: "999px",
+                                }}
+                            >
+                                Mentor
+                            </span>
+                        )}
                         <span className="verified-badge">
                             <i className="bi bi-check-circle-fill"></i>
                         </span>
@@ -155,14 +149,17 @@ function StudentCard({ student, matchScore }) {
             </div>
 
             <div className="student-card-footer">
-                <button className="btn-outline">{t("students.viewProfile", "View Profile")}</button>
+                <button type="button" className="btn-outline" onClick={handleOpenProfile}>
+                    {t("students.viewProfile", "View Profile")}
+                </button>
                 <button
-                    className={`btn-icon ${isConnected ? "connected" : ""}`}
-                    aria-label={isConnected ? t("students.connected", "Connected") : t("students.connect", "Connect")}
-                    title={isConnected ? t("students.connectionSent", "Connection Request Sent") : isPro ? `${t("students.connect", "Connect")} (Unlimited Pro)` : `${t("students.connect", "Connect")} (Free: 5/week)`}
-                    onClick={handleConnect}
+                    className={`btn-icon ${isConnected || isPendingOutgoing ? "connected" : ""}`}
+                    aria-label={connectTitle}
+                    title={connectTitle}
+                    disabled={isBusyOrDone}
+                    onClick={() => onConnect?.(student)}
                 >
-                    <i className={isConnected ? "bi bi-check-lg" : "bi bi-person-plus"}></i>
+                    <i className={connectIcon}></i>
                 </button>
             </div>
         </div>

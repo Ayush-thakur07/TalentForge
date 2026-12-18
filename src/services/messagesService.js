@@ -3,7 +3,6 @@ import {
     addDoc,
     onSnapshot,
     query,
-    orderBy,
     serverTimestamp,
     where
 } from "firebase/firestore";
@@ -38,7 +37,7 @@ export async function sendFirestoreMessage(messageData) {
 
 /**
  * Listens for real-time messages from Firebase Firestore when the user is authenticated.
- * Returns an unsubscribe callback.
+ * Queries without composite-index orderBy and sorts chronologically in memory.
  */
 export function subscribeToFirestoreMessages(onMessages, onError) {
     const user = auth.currentUser;
@@ -51,15 +50,16 @@ export function subscribeToFirestoreMessages(onMessages, onError) {
         const bySender = query(
             messagesCollection,
             where("senderId", "==", user.uid),
-            orderBy("createdAt", "asc"),
         );
         const byRecipient = query(
             messagesCollection,
             where("recipientId", "==", user.uid),
-            orderBy("createdAt", "asc"),
         );
         const messagesById = new Map();
-        const publish = (snapshot) => {
+        const ready = new Set();
+
+        const publish = (sourceKey, snapshot) => {
+            ready.add(sourceKey);
             snapshot.forEach((document) => {
                 const data = document.data();
                 messagesById.set(document.id, {
@@ -77,14 +77,16 @@ export function subscribeToFirestoreMessages(onMessages, onError) {
                 );
             }
         };
+
         const handleError = (error) => {
             console.warn("Firestore messages subscription warning:", error?.message || error);
             if (typeof onError === "function") {
                 onError(error);
             }
         };
-        const unsubscribeSender = onSnapshot(bySender, publish, handleError);
-        const unsubscribeRecipient = onSnapshot(byRecipient, publish, handleError);
+
+        const unsubscribeSender = onSnapshot(bySender, (snap) => publish("sender", snap), handleError);
+        const unsubscribeRecipient = onSnapshot(byRecipient, (snap) => publish("recipient", snap), handleError);
 
         return () => {
             unsubscribeSender();

@@ -615,3 +615,65 @@
         display: none;
     }
 }
+
+.conv-status-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.conv-status-pill.is-connected {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.conv-status-pill.is-pending_outgoing,
+.conv-status-pill.is-pending_incoming {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.conv-status-pill.is-none {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+}
+
+.chat-connect-btn,
+.chat-gate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 0;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-connect-btn:disabled,
+.chat-gate-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chat-connection-gate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 24px;
+  gap: 10px;
+}
+
+.chat-connection-gate p {
+  max-width: 380px;
+  color: var(--text-secondary, #64748b);
+  margin: 0 0 8px;
+}

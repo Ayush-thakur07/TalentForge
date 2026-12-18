@@ -213,9 +213,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow get: if signedIn() && request.auth.uid != uid && isAdmin();
-      allow list: if isAdmin();
+      allow get, list: if signedIn();
 
       allow create: if signedIn()
         && request.auth.uid == uid
@@ -624,12 +622,12 @@ service cloud.firestore {
           isApprovedMentor()
           && resource.data.studentTenantId == get(accountPath(request.auth.uid)).data.tenantId
         )
-        || (isActiveStudent() && resource.data.studentUid == request.auth.uid);
+        || isActiveStudent();
       allow list: if (
           isApprovedMentor()
           && resource.data.studentTenantId == get(accountPath(request.auth.uid)).data.tenantId
         )
-        || (isActiveStudent() && resource.data.studentUid == request.auth.uid);
+        || isActiveStudent();
       allow create: if isActiveStudent()
         && validProfileProject(request.resource.data, request.auth.uid);
       allow update: if isActiveStudent()
@@ -653,6 +651,45 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && validProfileProjectEvaluation(request.resource.data);
       allow delete: if false;
+    }
+
+    match /student_profiles/{uid} {
+      allow get, list: if signedIn();
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.skills is list
+        && request.resource.data.skills.size() <= 40
+        && request.resource.data.interests is list
+        && request.resource.data.interests.size() <= 40;
+      allow delete: if false;
+    }
+
+    match /connections/{connectionId} {
+      allow get: if signedIn()
+        && (resource == null || request.auth.uid in resource.data.participantIds);
+      allow list: if signedIn()
+        && request.auth.uid in resource.data.participantIds;
+      allow create: if signedIn()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.recipientId is string
+        && request.resource.data.recipientId != request.auth.uid
+        && request.resource.data.participantIds is list
+        && request.resource.data.participantIds.size() == 2
+        && request.auth.uid in request.resource.data.participantIds
+        && request.resource.data.recipientId in request.resource.data.participantIds
+        && request.resource.data.status == 'PENDING';
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.recipientId
+        && resource.data.status == 'PENDING'
+        && request.resource.data.status == 'ACCEPTED'
+        && request.resource.data.participantIds == resource.data.participantIds
+        && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.recipientId == resource.data.recipientId;
+      allow delete: if signedIn()
+        && request.auth.uid in resource.data.participantIds;
     }
   }
 }

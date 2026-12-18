@@ -1,6 +1,7 @@
 import ManagePlan from './assets/Components/Dashboard/Subscription/ManagePlan';
 import PaymentUpgradeModal from './assets/Components/Dashboard/Subscription/PaymentUpgradeModal';
 import Profile from './assets/Components/Profile/Profile';
+import PublicProfile from './assets/Components/Profile/PublicProfile';
 import Dashboard from './assets/Components/Dashboard/Dashboard';
 import './App.css';
 import LandingPage from './pages/LandingPage';
@@ -214,6 +215,17 @@ function AppRoutes() {
               <ProtectedRoute>
                 <DashboardLayout>
                   <Profile />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/profile/:uid"
+            element={
+              <ProtectedRoute allowedRoles={["STUDENT", "MENTOR"]} requiredStatus={null}>
+                <DashboardLayout>
+                  <PublicProfile />
                 </DashboardLayout>
               </ProtectedRoute>
             }
