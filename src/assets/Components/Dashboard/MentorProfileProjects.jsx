@@ -3,6 +3,7 @@ import {
   PROFILE_EVALUATION_CRITERIA,
   PROFILE_EVALUATION_STATUSES,
 } from "../../../services/studentProfileProjectService";
+import GitHubForensicReport from "./GitHubForensicReport";
 import "./MentorProfileProjects.css";
 
 const statusLabels = {
@@ -205,6 +206,13 @@ function MentorProfileProjects({
                 </div>
               </section>
             )}
+
+            <GitHubForensicReport
+              key={selectedProject.documentId}
+              project={selectedProject}
+              studentName={selectedProject.studentName}
+              claimedTechnologies={selectedProject.technologies}
+            />
           </article>
 
           <div className="mentor-profile-evaluation-column">

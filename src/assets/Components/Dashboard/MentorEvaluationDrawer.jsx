@@ -1,4 +1,5 @@
 import { EVALUATION_CRITERIA, shouldRequirePeerCheck, validateEvaluationNote } from "../../../services/mentorEvaluations";
+import GitHubForensicReport from "./GitHubForensicReport";
 
 const proficiencyOptions = [
   ["BEGINNER", "Beginner"],
@@ -46,15 +47,6 @@ function defaultDueDate() {
   return `${year}-${month}-${day}`;
 }
 
-function commitShareLabel(commitShare) {
-  if (typeof commitShare === "number") return `${commitShare}% of commits`;
-  if (!commitShare || typeof commitShare !== "object") return "";
-  const details = [];
-  if (Number.isFinite(Number(commitShare.percentage))) details.push(`${commitShare.percentage}% of commits`);
-  if (Number.isFinite(Number(commitShare.count))) details.push(`${commitShare.count} commits`);
-  return details.join(" · ");
-}
-
 function MentorEvaluationDrawer({
   evaluation,
   project,
@@ -86,7 +78,6 @@ function MentorEvaluationDrawer({
       : "Advanced claim"
     : null;
   const noteError = validateEvaluationNote(draft.outcome, draft.note);
-  const commitShare = commitShareLabel(evaluation.commitShare);
   const vivaQuestions = Array.isArray(draft.vivaQuestions) ? draft.vivaQuestions : [];
 
   function updateDraft(changes) {
@@ -136,6 +127,13 @@ function MentorEvaluationDrawer({
               <strong>{evaluation.studentName} · {evaluation.skillName}</strong>
             </div>
 
+            <GitHubForensicReport
+              key={evaluation.id}
+              repoUrl={evaluation.repoUrl}
+              studentName={evaluation.studentName}
+              claimedTechnologies={project.skillTags || [evaluation.skillName]}
+            />
+
             <details className="mentor-evidence-details">
               <summary>Project &amp; Evidence</summary>
               <div className="mentor-evidence-details-content">
@@ -145,7 +143,6 @@ function MentorEvaluationDrawer({
                   {demoUrl && <a href={demoUrl} target="_blank" rel="noreferrer">Open project demo</a>}
                   {!githubUrl && !demoUrl && <span>No project links provided.</span>}
                 </div>
-                {commitShare && <p className="mentor-commit-context">Commit context: {commitShare}</p>}
                 <section className="mentor-viva-evidence" aria-label="Existing viva evidence">
                   <h3>Viva checks required for project verification</h3>
                   {vivaQuestions.map((question) => (
