@@ -37,8 +37,8 @@ import "./MentorWorkspaceStep3.css";
 import MentorEvaluationDrawer from "./MentorEvaluationDrawer";
 import MentorProfileProjects from "./MentorProfileProjects";
 import MentorSessionLinkModal from "./MentorSessionLinkModal";
+import MentorProgressDashboard from "./MentorProgressDashboard";
 import {
-  ProgressAndGapsPage,
   ProgressOverviewCard,
   SessionsAndLinksPage,
   SessionLinksOverview,
@@ -1044,10 +1044,12 @@ function MentorQueue() {
               onCancel={(session) => updateUpcomingStatus(session, "CANCELLED")}
             />
           ) : activeSection === "progress" ? (
-            <ProgressAndGapsPage
+            <MentorProgressDashboard
+              rows={evaluationRows}
               progressions={skillProgressions}
               gaps={topSkillGaps}
               onExportCsv={handleExportCsv}
+              onViewEvidence={openEvaluation}
             />
           ) : (
             <section className="mentor-workspace-placeholder" aria-label={pageHeader.title}>
