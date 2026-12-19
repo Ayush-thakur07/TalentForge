@@ -1039,3 +1039,151 @@
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Mentor Workspace Theme Alignment: Connections, Messages & Notifications
+   ========================================================================== */
+.mentor-workspace-step1 .connections-page,
+.mentor-workspace-step1 .messages-page-wrapper,
+.mentor-workspace-step1 .notifications-page {
+  --app-bg: #101113;
+  --surface: #191A1E;
+  --surface-alt: #17181B;
+  --surface-soft: #22242B;
+  --surface-elevated: #202228;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --shadow: rgba(0, 0, 0, 0.35);
+  --text-primary: #F3F4F6;
+  --text-secondary: #E5E7EB;
+  --text-muted: #A7AAB2;
+  --text-soft: #8C909A;
+  --brand: #818CF8;
+  --brand-strong: #A5B4FC;
+  --brand-soft: rgba(99, 102, 241, 0.14);
+  color: #F3F4F6;
+  background: #101113;
+}
+
+.mentor-workspace-step1 .connections-page {
+  min-height: 0;
+  padding: 20px 24px 32px;
+  gap: 18px;
+}
+
+.mentor-workspace-step1 .connections-header-titles h1 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #F3F4F6;
+}
+
+.mentor-workspace-step1 .connections-header-titles p {
+  font-size: 13px;
+  color: #9296A0;
+}
+
+.mentor-workspace-step1 .connections-quota-banner,
+.mentor-workspace-step1 .connections-export-btn {
+  border-color: rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  background: #191A1E;
+  box-shadow: none;
+}
+
+.mentor-workspace-step1 .connections-export-btn:hover {
+  border-color: rgba(129, 140, 248, 0.32);
+  background: #22242B;
+  color: #A5B4FC;
+}
+
+.mentor-workspace-step1 .connections-tab-btn {
+  color: #A7AAB2;
+}
+
+.mentor-workspace-step1 .connections-tab-btn.active {
+  border-color: rgba(129, 140, 248, 0.28);
+  background: rgba(99, 102, 241, 0.14);
+  color: #E5E7EB;
+}
+
+.mentor-workspace-step1 .messages-page-wrapper {
+  height: calc(100vh - 96px);
+  max-height: calc(100vh - 96px);
+  padding: 18px 24px 24px;
+}
+
+.mentor-workspace-step1 .messages-hub-container {
+  border-color: rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  background: #191A1E;
+  box-shadow: none;
+}
+
+.mentor-workspace-step1 .conversations-sidebar {
+  background: #17181B;
+  border-right-color: rgba(148, 163, 184, 0.16);
+}
+
+.mentor-workspace-step1 .conversations-search-box {
+  background: #101113;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+.mentor-workspace-step1 .conversations-search-box:focus-within {
+  border-color: #818CF8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.mentor-workspace-step1 .notifications-page {
+  max-width: none;
+  margin: 0;
+  padding: 20px 24px 32px;
+}
+
+.mentor-workspace-step1 .notifications-toolbar .search-input {
+  background: #191A1E;
+  border-color: rgba(148, 163, 184, 0.16);
+  border-radius: 10px;
+  color: #F3F4F6;
+}
+
+.mentor-workspace-step1 .notifications-toolbar .search-input:focus {
+  border-color: #818CF8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.mentor-workspace-step1 .notification-tabs-bar {
+  border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+
+.mentor-workspace-step1 .notifications-page .tab-btn.active {
+  border-color: rgba(129, 140, 248, 0.28);
+  background: rgba(99, 102, 241, 0.14);
+  color: #E5E7EB;
+}
+
+.mentor-workspace-step1 .notifications-page .btn-outline-danger {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #FCA5A5;
+}
+
+.mentor-workspace-step1 .notifications-page .btn-outline-danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #FECACA;
+}
+
+@media (max-width: 768px) {
+  .mentor-workspace-step1 .connections-page,
+  .mentor-workspace-step1 .notifications-page {
+    padding: 16px 16px 32px;
+  }
+
+  .mentor-workspace-step1 .messages-page-wrapper {
+    height: calc(100vh - 80px);
+    max-height: calc(100vh - 80px);
+    padding: 12px 12px 24px;
+  }
+}
