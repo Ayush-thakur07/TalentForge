@@ -781,6 +781,9 @@
 .mentor-auth-page[data-theme="light"] .mentor-password-toggle { color: var(--mentor-light-muted); }
 .mentor-auth-page[data-theme="light"] .mentor-password-toggle:hover { color: var(--mentor-light-heading); }
 .mentor-auth-page[data-theme="light"] .mentor-theme-toggle { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+.mentor-auth-page[data-theme="light"] .mentor-form-error { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.mentor-auth-page[data-theme="light"] .mentor-inline-error,
+.mentor-auth-page[data-theme="light"] .mentor-field small.mentor-inline-error { color: #dc2626 !important; }
 .mentor-auth-page[data-theme="light"] .mentor-auth-layout,
 .mentor-auth-page .mentor-brand-panel,
 .mentor-auth-page .mentor-form-card,
