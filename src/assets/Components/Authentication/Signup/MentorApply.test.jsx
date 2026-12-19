@@ -10,7 +10,6 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  OAuthProvider,
   sendEmailVerification,
 } from "firebase/auth";
 import { useUser } from "../../../../context/UserContext";
@@ -24,7 +23,6 @@ import MentorApply from "./MentorApply";
 jest.mock("firebase/auth", () => ({
   createUserWithEmailAndPassword: jest.fn(),
   GoogleAuthProvider: jest.fn(),
-  OAuthProvider: jest.fn(),
   sendEmailVerification: jest.fn(),
   signInWithPopup: jest.fn(),
   signOut: jest.fn(),
@@ -105,7 +103,6 @@ describe("mentor application", () => {
       status: "PENDING_APPROVAL",
     });
     GoogleAuthProvider.mockImplementation(function GoogleProvider() {});
-    OAuthProvider.mockImplementation(function MicrosoftProvider() {});
   });
 
   test("rejects a personal Gmail address without creating an auth or application record", async () => {

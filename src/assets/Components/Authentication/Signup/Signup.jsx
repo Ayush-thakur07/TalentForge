@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import SignupBrandPanel from "./SignupBrand";
 import SignupForm from "./SignupForm";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import SignupRoleSwitch from "./SignupRoleSwitch";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../../context/useTheme";
@@ -39,13 +39,8 @@ function Signup() {
         {recruiterMode ? (
           <section className="signup-form recruiter-signup-notice">
             <SignupRoleSwitch active="recruiter" />
-            <h2>{t("auth.recruiterSignupTitle", "Recruiter access")}</h2>
-            <p>{t("auth.recruiterSignupUnavailable", "Recruiter onboarding is not available yet. Existing recruiter accounts can use the unified login.")}</p>
-            <p className="signup-login">
-              <Link className="faculty-mentor-link" to="/login">
-                {t("auth.alreadyHaveAccount", "Already have an account?")} {t("auth.logInLink", "Log in")}
-              </Link>
-            </p>
+            <h2>{t("auth.recruiterSignupTitle", "Recruiter access is under work")}</h2>
+            <p>{t("auth.recruiterSignupUnavailable", "We're currently working on the recruiter experience. Recruiter signup and login are not available yet.")}</p>
           </section>
         ) : <SignupForm />}
       </div>

@@ -109,7 +109,6 @@
 .forgot-password-btn,
 .resend-verification-btn,
 .google,
-.microsoft,
 .mentor-verification,
 .technology-tags span {
     transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
@@ -631,7 +630,6 @@
 .forgot-password-btn:focus-visible,
 .signup button:focus-visible,
 .btn-submit:focus-visible,
-.microsoft:focus-visible,
 .resend-verification-btn:focus-visible {
     outline: 2px solid #a69cff;
     outline-offset: 2px;
@@ -709,8 +707,7 @@
 }
 
 .btn-submit:disabled,
-.google:disabled,
-.microsoft:disabled {
+.google:disabled {
     opacity: 0.65;
     cursor: not-allowed;
 }
@@ -757,8 +754,7 @@
     text-transform: lowercase;
 }
 
-.google,
-.microsoft {
+.google {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -776,15 +772,6 @@
 }
 
 .google:hover:not(:disabled) {
-    border-color: var(--login-social-hover-border);
-    background: var(--login-social-hover-background);
-}
-
-.microsoft {
-    margin-top: 10px;
-}
-
-.microsoft:hover:not(:disabled) {
     border-color: var(--login-social-hover-border);
     background: var(--login-social-hover-background);
 }

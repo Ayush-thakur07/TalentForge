@@ -1,6 +1,5 @@
 import {
   GoogleAuthProvider,
-  OAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -113,7 +112,6 @@ function Login() {
     const [activeProvider, setActiveProvider] = useState("");
     const { currentUser, setCurrentUser } = useUser();
     const googleProvider = useMemo(() => new GoogleAuthProvider(), []);
-    const microsoftProvider = useMemo(() => new OAuthProvider("microsoft.com"), []);
     const isMounted = useRef(false);
     const isSubmitting = useRef(false);
 
@@ -535,17 +533,6 @@ function Login() {
                             {activeProvider === "google.com"
                                 ? t("auth.signingIn", "Signing in...")
                                 : t("auth.googleButtonLabel", "Google")}
-                        </button>
-
-                        <button
-                            type="button"
-                            className="microsoft"
-                            onClick={() => signInWithProvider(microsoftProvider)}
-                            disabled={loading}
-                        >
-                            {activeProvider === "microsoft.com"
-                                ? t("auth.signingIn", "Signing in...")
-                                : t("auth.microsoftButtonLabel", "Microsoft")}
                         </button>
 
                         <p className="signup">

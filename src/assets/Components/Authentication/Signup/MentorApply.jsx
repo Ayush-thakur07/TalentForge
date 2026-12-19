@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  OAuthProvider,
   sendEmailVerification,
   signInWithPopup,
   signOut,
@@ -103,7 +102,6 @@ function MentorApply() {
   const isSubmitting = useRef(false);
   const pageTitle = t("mentor.pageTitle", "Faculty mentor access | TalentForge");
   const googleProvider = useMemo(() => new GoogleAuthProvider(), []);
-  const microsoftProvider = useMemo(() => new OAuthProvider("microsoft.com"), []);
 
   useEffect(() => {
     document.title = pageTitle;
@@ -443,15 +441,6 @@ function MentorApply() {
                   >
                     <i className="bi bi-google" aria-hidden="true" />
                     Google
-                  </button>
-                  <button
-                    type="button"
-                    className="mentor-secondary-button"
-                    disabled={loading}
-                    onClick={() => handleProviderSignIn(microsoftProvider)}
-                  >
-                    <i className="bi bi-microsoft" aria-hidden="true" />
-                    Microsoft
                   </button>
                 </div>
               </>

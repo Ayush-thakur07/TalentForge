@@ -24,7 +24,6 @@ import Login from "./Login";
 
 jest.mock("firebase/auth", () => ({
   GoogleAuthProvider: jest.fn(),
-  OAuthProvider: jest.fn(),
   browserLocalPersistence: { name: "local" },
   browserSessionPersistence: { name: "session" },
   sendEmailVerification: jest.fn(),
@@ -224,7 +223,6 @@ describe("Login form and authentication checkpoints", () => {
     });
     expect(screen.getByRole("button", { name: "Logging in..." })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Google" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Microsoft" })).toBeDisabled();
     expect(screen.getByLabelText("Email Address")).toBeDisabled();
     expect(screen.getByLabelText("Password")).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Remember me" })).toBeDisabled();
@@ -274,7 +272,6 @@ describe("Login form and authentication checkpoints", () => {
       expect(setCurrentUser).toHaveBeenCalledWith(firstTimeUser);
       expect(screen.getByTestId("location")).toHaveTextContent("/dashboard");
     });
-    expect(screen.getByRole("button", { name: "Microsoft" })).toBeInTheDocument();
   });
 
   test("rejects external redirect URLs", async () => {
