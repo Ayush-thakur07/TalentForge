@@ -1,47 +1,39 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import PostCard from "../Dashboard/PostCard";
 import { useTranslation } from "react-i18next";
 import "./Saved.css";
 
 function Saved() {
     const { t } = useTranslation();
-    const [savedPosts, setSavedPosts] = useState([]);
+    const allPosts = useSelector((state) => state.posts.items);
+    const [savedIds, setSavedIds] = useState([]);
 
     useEffect(() => {
-        const loadSavedPosts = () => {
+        const loadSavedIds = () => {
             try {
-                // Get the IDs of saved posts
-                const savedIds = JSON.parse(
+                const ids = JSON.parse(
                     localStorage.getItem("talentforge_saved_posts") || "[]"
                 );
-
-                // Get all posts
-                const allPosts = JSON.parse(
-                    localStorage.getItem("talentforge_posts") || "[]"
-                );
-
-                // Keep only the posts whose IDs are saved
-                const posts = allPosts.filter(post =>
-                    savedIds.includes(post.id)
-                );
-
-                setSavedPosts(posts);
+                setSavedIds(Array.isArray(ids) ? ids : []);
             } catch (error) {
-                console.error("Error loading saved posts:", error);
-                setSavedPosts([]);
+                console.error("Error loading saved post IDs:", error);
+                setSavedIds([]);
             }
         };
 
-        loadSavedPosts();
+        loadSavedIds();
 
-        window.addEventListener("postsUpdated", loadSavedPosts);
-        window.addEventListener("storage", loadSavedPosts);
+        window.addEventListener("postsUpdated", loadSavedIds);
+        window.addEventListener("storage", loadSavedIds);
 
         return () => {
-            window.removeEventListener("postsUpdated", loadSavedPosts);
-            window.removeEventListener("storage", loadSavedPosts);
+            window.removeEventListener("postsUpdated", loadSavedIds);
+            window.removeEventListener("storage", loadSavedIds);
         };
     }, []);
+
+    const savedPosts = allPosts.filter((post) => savedIds.includes(post.id));
 
     return (
         <div className="saved-page">

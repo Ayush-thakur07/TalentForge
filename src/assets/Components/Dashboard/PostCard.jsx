@@ -137,6 +137,7 @@ function PostCard({
                 updated.add(post.id);
             }
             localStorage.setItem("talentforge_saved_posts", JSON.stringify([...updated]));
+            window.dispatchEvent(new Event("postsUpdated"));
             return updated;
         });
     };
