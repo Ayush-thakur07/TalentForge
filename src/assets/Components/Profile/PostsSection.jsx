@@ -96,16 +96,6 @@ function PostsSection({ posts, onAdd, onDelete }) {
                                         <i className="bi bi-heart"></i>
                                         {t("dashboard.postCard.unlike", "Like")}
                                     </button>
-
-                                    <button>
-                                        <i className="bi bi-chat"></i>
-                                        {t("dashboard.postCard.comment", "Comment")}
-                                    </button>
-
-                                    <button>
-                                        <i className="bi bi-share"></i>
-                                        {t("dashboard.postCard.share", "Share")}
-                                    </button>
                                 </div>
                             </article>
                         ))

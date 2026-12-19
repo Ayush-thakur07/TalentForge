@@ -60,6 +60,7 @@ function PostCard({
     onToggleUpvote,
     onDelete,
     onUpdate,
+    votePending = false,
 }) {
     const { t } = useTranslation();
     const isOwner = Boolean(
@@ -303,17 +304,13 @@ function PostCard({
             )}
 
             <div className="post-actions">
-                <button type="button" className="post-action-btn">
-                    <i className="bi bi-chat"></i>
-                    {t("dashboard.postCard.comment", "Comment")}
-                </button>
-
                 <button
                     type="button"
                     className={`post-action-btn post-upvote ${
                         hasUpvoted ? "post-liked" : ""
                     }`}
                     onClick={handleUpvoteClick}
+                    disabled={votePending}
                     aria-label={hasUpvoted ? t("dashboard.postCard.unlike", "Unlike") : t("dashboard.postCard.upvote", "Upvote")}
                 >
                     <i
@@ -329,11 +326,6 @@ function PostCard({
                 <button type="button" className={`post-action-btn ${saved.has(post.id) ? "saved" : ""}`} onClick={handleSave}>
                     <i className={saved.has(post.id) ? "bi bi-bookmark-fill" : "bi bi-bookmark"}></i>
                     {saved.has(post.id) ? t("dashboard.postCard.saved", "Saved") : t("dashboard.postCard.save", "Save")}
-                </button>
-
-                <button type="button" className="post-action-btn">
-                    <i className="bi bi-share"></i>
-                    {t("dashboard.postCard.share", "Share")}
                 </button>
             </div>
         </div>

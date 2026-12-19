@@ -4,7 +4,12 @@ import {
   removePost as removePostFromStore,
   updatePost as updatePostInStore,
 } from "../../../features/posts/postsSlice";
-import { removePost, updatePost as updatePostInDatabase } from "../../../services/postsService";
+import {
+  getUserVotes,
+  removePost,
+  togglePostVote,
+  updatePost as updatePostInDatabase,
+} from "../../../services/postsService";
 import { studentData } from "./BrowseStudents/studentData";
 import { getRecommendedStudents, getTrendingSkills } from "./recommendationUtils";
 import PostCard from "./PostCard";
@@ -26,54 +31,91 @@ const posts = useSelector((state) => state.posts.items);
     const [postToDelete, setPostToDelete] = useState(null);
 
 
-    const [upvoteCounts, setUpvoteCounts] = useState(() => {
-        const stored = localStorage.getItem("talentforge_upvotes");
-        try {
-            return stored ? JSON.parse(stored) : {};
-        } catch {
-            return {};
-        }
-    });
-    const [likedPosts, setLikedPosts] = useState(() => {
-        const stored = localStorage.getItem("talentforge_liked");
-        try {
-            return new Set(stored ? JSON.parse(stored) : []);
-        } catch {
-            return new Set();
-        }
-    });
+    const [likedPosts, setLikedPosts] = useState(() => new Set());
+    const [pendingVotes, setPendingVotes] = useState(() => new Set());
 
-    const saveUpvotes = (counts, liked) => {
-        localStorage.setItem("talentforge_upvotes", JSON.stringify(counts));
-        localStorage.setItem("talentforge_liked", JSON.stringify([...liked]));
-    };
-
-    const handleToggleUpvote = (postId) => {
-        let isCurrentlyLiked;
-
-        setLikedPosts((prevLiked) => {
-            isCurrentlyLiked = prevLiked.has(postId);
-            const newLiked = new Set(prevLiked);
-            if (isCurrentlyLiked) {
-                newLiked.delete(postId);
-            } else {
-                newLiked.add(postId);
-            }
-            return newLiked;
-        });
-
-        setUpvoteCounts((prevCounts) => {
-            const currentCount = prevCounts[postId] || 0;
-            const newCount = isCurrentlyLiked
-                ? Math.max(0, currentCount - 1)
-                : currentCount+1;
-            return { ...prevCounts, [postId]: newCount };
-        });
-    };
+    const postIdsKey = useMemo(
+        () => posts.map((post) => post.id).filter(Boolean).join(","),
+        [posts]
+    );
 
     useEffect(() => {
-        saveUpvotes(upvoteCounts, likedPosts);
-    }, [upvoteCounts, likedPosts]);
+        if (!currentUser?.uid || !postIdsKey) {
+            return;
+        }
+
+        let cancelled = false;
+        const postIds = postIdsKey.split(",");
+
+        getUserVotes(postIds)
+            .then((votes) => {
+                if (!cancelled) {
+                    setLikedPosts(votes);
+                }
+            })
+            .catch((error) => {
+                console.error("Failed to load post likes:", error);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [currentUser?.uid, postIdsKey]);
+
+    const handleToggleUpvote = async (postId) => {
+        if (!postId || pendingVotes.has(postId)) return;
+
+        const targetPost = posts.find((item) => item.id === postId);
+        const previousCount = Number(targetPost?.upvoteCount) || 0;
+        const wasLiked = likedPosts.has(postId);
+        const optimisticCount = wasLiked
+            ? Math.max(0, previousCount - 1)
+            : previousCount + 1;
+
+        setPendingVotes((prev) => new Set(prev).add(postId));
+        setLikedPosts((prev) => {
+            const next = new Set(prev);
+            if (wasLiked) {
+                next.delete(postId);
+            } else {
+                next.add(postId);
+            }
+            return next;
+        });
+        dispatch(updatePostInStore({ id: postId, updates: { upvoteCount: optimisticCount } }));
+
+        try {
+            const result = await togglePostVote(postId);
+            setLikedPosts((prev) => {
+                const next = new Set(prev);
+                if (result.liked) {
+                    next.add(postId);
+                } else {
+                    next.delete(postId);
+                }
+                return next;
+            });
+            dispatch(updatePostInStore({ id: postId, updates: { upvoteCount: result.upvoteCount } }));
+        } catch (error) {
+            console.error("Failed to toggle post like:", error);
+            setLikedPosts((prev) => {
+                const next = new Set(prev);
+                if (wasLiked) {
+                    next.add(postId);
+                } else {
+                    next.delete(postId);
+                }
+                return next;
+            });
+            dispatch(updatePostInStore({ id: postId, updates: { upvoteCount: previousCount } }));
+        } finally {
+            setPendingVotes((prev) => {
+                const next = new Set(prev);
+                next.delete(postId);
+                return next;
+            });
+        }
+    };
 
     const handleDeleteRequest = (postId) => {
         setPostToDelete(postId);
@@ -99,15 +141,12 @@ const confirmDelete = async () => {
 
     dispatch(removePostFromStore(postId));
 
-    const updatedCounts = { ...upvoteCounts };
-    delete updatedCounts[postId];
-    setUpvoteCounts(updatedCounts);
+    setLikedPosts((prev) => {
+      const next = new Set(prev);
+      next.delete(postId);
+      return next;
+    });
 
-    const updatedLiked = new Set(likedPosts);
-    updatedLiked.delete(postId);
-    setLikedPosts(updatedLiked);
-
-    saveUpvotes(updatedCounts, updatedLiked);
     setPostToDelete(null);
   } catch (error) {
     console.error("Failed to delete post:", error);
@@ -170,8 +209,9 @@ const confirmDelete = async () => {
                     key={post.id}
                     post={post}
                     currentUser={currentUser}
-                    upvoteCount={upvoteCounts[post.id] || 0}
-                    hasUpvoted={likedPosts.has(post.id)}
+                    upvoteCount={Number(post.upvoteCount) || 0}
+                    hasUpvoted={Boolean(currentUser?.uid && likedPosts.has(post.id))}
+                    votePending={pendingVotes.has(post.id)}
                     onToggleUpvote={() => handleToggleUpvote(post.id)}
                     onDelete={handleDeleteRequest}
                     onUpdate={handleUpdatePost}

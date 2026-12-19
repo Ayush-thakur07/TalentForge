@@ -127,21 +127,23 @@ export async function togglePostVote(postId) {
       throw new Error("This post no longer exists.");
     }
 
-    const currentCount = postSnapshot.data().upvoteCount ?? 0;
+    const currentCount = Number(postSnapshot.data().upvoteCount) || 0;
 
     if (voteSnapshot.exists()) {
+      const nextCount = Math.max(0, currentCount - 1);
       if (currentCount > 0) {
         transaction.update(postRef, {
-          upvoteCount: currentCount - 1,
+          upvoteCount: nextCount,
         });
       }
 
       transaction.delete(voteRef);
-      return false;
+      return { liked: false, upvoteCount: nextCount };
     }
 
+    const nextCount = currentCount + 1;
     transaction.update(postRef, {
-      upvoteCount: currentCount + 1,
+      upvoteCount: nextCount,
     });
 
     transaction.set(voteRef, {
@@ -149,7 +151,7 @@ export async function togglePostVote(postId) {
       createdAt: serverTimestamp(),
     });
 
-    return true;
+    return { liked: true, upvoteCount: nextCount };
   });
 }
 
